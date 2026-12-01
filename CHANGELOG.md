@@ -33,6 +33,21 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 - `Restrictions.Scrub` tested table-ness before secret-ness, so a secret *table* would have been
   walked into instead of dropped. Found by the new Lua tests.
 
+### Added — 2026-12-01 (review workflow)
+- Private GitHub repository at `OpenBae404/ForeverCompanion`, `main` as the default branch
+- `AUDIT_HANDOFF.md` — the reviewer's entry point: status, gaps, ten unverified assumptions in
+  priority order, what passed and what was never run, and where review is worth most
+- `REVIEW_FINDINGS.md` — the review log, the evaluate-don't-accept rule, and the eight checkpoints
+- `CONTRIBUTING.md` — branches, pull requests, checkpoint tags and the non-negotiable rules
+- `.github/workflows/checks.yml` — CI running the same `tools/check.sh` as locally
+- `.github/pull_request_template.md` — forces the offline-versus-in-game distinction
+- Checkpoint tags `checkpoint/c1-research`, `checkpoint/c2-architecture`, `checkpoint/c3-mvp`
+
+### Fixed — 2026-12-01
+- `tools/check.sh` resolved the interpreter relatively, so it broke from inside `pipeline/`
+  (`../python3: No such file or directory`), and validated data with `--offline` against a cache
+  a fresh clone does not have. Found by CI's first run (PR #1).
+
 ### Findings that changed the design
 - Forever is a **retail** client (interface `16001`, `WOW_PROJECT_CAMELOT`), not a Classic client
 - No combat log and no measurable performance → the gear engine is a weighted-score engine only

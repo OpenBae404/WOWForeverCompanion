@@ -31,7 +31,7 @@ the addon, which is the one thing this project must not do.
 ## Review checkpoints
 
 Each checkpoint is a tagged commit on `main` plus a request for review. See `CONTRIBUTING.md`
-for the mechanics.
+for the mechanics. Repository: <https://github.com/OpenBae404/ForeverCompanion> (private).
 
 | # | Checkpoint | State | Reviewed at |
 |---|---|---|---|

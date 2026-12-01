@@ -3,8 +3,12 @@
 The single file an independent reviewer should read first. It states what is built, what is not,
 what is assumed, and what has actually been tested — including what has *not*.
 
-**Last updated:** 2026-12-01 · **Commit:** see `git log -1` · **Phase:** 2 (functional MVP),
+**Repository:** <https://github.com/OpenBae404/ForeverCompanion> (private)
+**Last updated:** 2026-12-01 · **Branch:** `main` · **Phase:** 2 (functional MVP),
 offline-complete, **zero in-game verification**
+
+Reproduce every claim in §8 with `./tools/check.sh`. CI runs the same script on every push and
+pull request, so the Actions tab is an independent record of the test results below.
 
 ---
 
@@ -140,15 +144,20 @@ Marked so a reviewer can attack them in priority order.
 | pipeline tests (`pytest`) | **pass** — 40 tests |
 | data validation (`cli verify`) | **pass** — 6,782 / 4,851 / 39,450 rows |
 | addon engine tests (`luajit tests/lua/run.lua`) | **pass** — 82 assertions against the real generated dataset |
+| CI (`.github/workflows/checks.yml`) | **pass** on `main` — the same script as locally, on a fresh clone |
 | **in-game smoke tests** | **not run.** All 8 blocking checks in `TEST_PLAN.md` §Live are open. |
 | UI rendering | **not tested.** Syntax-checked only. |
 | `deDE` strings in the client | **not tested.** |
 | multi-character / multi-role SavedVariables | **not tested in game.** |
 | performance budget (`TEST_PLAN.md` §Performance) | **not measured.** The dataset is 4.5 MB of Lua; load time and memory are unknown. |
 
-One real bug has been found by these tests so far: `Restrictions.Scrub` tested table-ness before
-secret-ness, so a secret *table* would have been recursed into instead of dropped. Fixed in the
-Phase 2 commit.
+Bugs these checks have found so far:
+
+1. `Restrictions.Scrub` tested table-ness before secret-ness, so a secret *table* would have been
+   recursed into instead of dropped. Found by the engine tests; fixed in the Phase 2 commit.
+2. `tools/check.sh` used the interpreter as a relative path from inside `pipeline/`, and ran data
+   validation with `--offline` against a cache that a fresh clone does not have. Found by CI's
+   first run; fixed in PR #1.
 
 ## 9. Where independent review is most valuable
 
