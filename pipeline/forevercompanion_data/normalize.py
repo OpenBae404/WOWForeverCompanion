@@ -25,8 +25,19 @@ VALID_PHASES = {p["id"] for p in PHASES} | {UNKNOWN_PHASE}
 
 SOURCE_KINDS = {"drop", "vendor", "quest", "crafted", "container", "object"}
 FACTIONS = {"Alliance", "Horde", "Both", "unknown"}
-# Kinds whose faction is decided by the NPC behind them.
-NPC_BACKED = {"drop", "vendor"}
+GATES = {"faction", "open", "unknown"}
+
+# Which acquisition kinds a faction restriction can actually gate.
+#
+# `npcs.friendly_to` records which faction an NPC is FRIENDLY TO. That decides whether you can
+# trade with a vendor; it says nothing about whether you can kill something and loot it.
+# Verified against the dataset (review finding F018): every hostile boss — Herod, Ebonroc,
+# Ragnaros, Onyxia, Baron Rivendare, Battleguard Sartura — has `friendly_to = NULL`, while the
+# drop sources that do carry a side are NPCs like Sentinel Amarassan, which a Horde player can
+# kill precisely because it is Alliance-friendly. Treating that as "Horde cannot have this"
+# inverted the meaning.
+FACTION_GATED_KINDS = {"vendor"}          # you cannot trade with someone hostile to you
+OPEN_KINDS = {"drop", "container", "object", "crafted"}  # anyone can kill, open or craft
 
 
 def _prov(build: str, retrieved: str, confidence: str, phase: str = CURRENT_PHASE) -> dict:
@@ -103,26 +114,44 @@ def items(rows, build: str, retrieved: str) -> tuple[dict, dict]:
     return forever, classic
 
 
-def faction_for_source(kind, source_id, npc_factions, quest_restrictions):
-    """The faction that can use an acquisition route, and any class restriction on it.
+def eligibility_for_source(kind, source_id, npc_factions, quest_restrictions):
+    """How an acquisition route is gated. Returns (gate, faction, classOnly).
 
-    Read from the dataset's own tables: `npcs.friendly_to` for anything an NPC provides, and
-    `quests.faction` / `quests.classes` for quest rewards. Never inferred from a zone name
-    (review finding F016: an Alliance-only vendor and quest were recommended to a Horde
-    character). Unknown stays unknown and is not treated as "yours".
+    gate is one of:
+      "faction"  the route is restricted to a faction, named in `faction`
+      "open"     anyone can use it: a kill, a container, an object, a craft
+      "unknown"  we cannot say, and the addon must not pretend otherwise
+
+    Read from the dataset's own tables, never inferred from a zone name (F016), and applied
+    only where the field actually means eligibility (F018).
     """
-    if kind in NPC_BACKED and source_id is not None:
-        return npc_factions.get(source_id, "unknown"), None
-    if kind == "quest" and source_id is not None:
-        rule = quest_restrictions.get(source_id)
-        if rule:
-            return rule["faction"], rule["classes"]
-        return "unknown", None
-    if kind == "crafted":
-        # A recipe's own availability is a separate question, tracked as a gap; the craft
-        # itself is not faction-gated.
-        return "Both", None
-    return "unknown", None
+    if kind in FACTION_GATED_KINDS:
+        if source_id is None:
+            return "unknown", "unknown", None
+        faction = npc_factions.get(source_id)
+        if faction is None or faction == "unknown":
+            return "unknown", "unknown", None
+        if faction == "Both":
+            return "open", "Both", None
+        return "faction", faction, None
+
+    if kind == "quest":
+        rule = quest_restrictions.get(source_id) if source_id is not None else None
+        if not rule:
+            return "unknown", "unknown", None
+        faction, classes = rule["faction"], rule["classes"]
+        if faction == "unknown":
+            return "unknown", "unknown", classes
+        if faction == "Both":
+            return ("open" if not classes else "faction"), "Both", classes
+        return "faction", faction, classes
+
+    if kind in OPEN_KINDS:
+        # Lootable or craftable by anyone. This is a statement about the game, not a guess:
+        # a hostile creature does not check your faction before dropping loot.
+        return "open", "Both", None
+
+    return "unknown", "unknown", None
 
 
 def sources(rows, build: str, retrieved: str, npc_factions=None,
@@ -138,7 +167,7 @@ def sources(rows, build: str, retrieved: str, npc_factions=None,
         chance = row.get("chance")
         zone = row.get("zone") or None
         phase, phase_note = phase_for_source(kind, zone)
-        faction, class_only = faction_for_source(
+        gate, faction, class_only = eligibility_for_source(
             kind, row.get("source_id"), npc_factions, quest_restrictions)
         rec = {
             "kind": kind,
@@ -152,6 +181,7 @@ def sources(rows, build: str, retrieved: str, npc_factions=None,
             # measured Forever figure. Absent stays absent: no fabricated 0.
             "chance": chance if chance else None,
             "phaseNote": phase_note,
+            "gate": gate,
             "faction": faction,
             "classOnly": class_only,
             "prov": _prov(

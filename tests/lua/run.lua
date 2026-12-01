@@ -12,7 +12,7 @@ local FILES = {
     "Data/Provenance.lua", "Data/Manifest.lua", "Data/Phases.lua", "Data/Proficiency.lua",
     "Data/StatScales.lua", "Data/StatWeights.lua", "Data/StatGaps.lua",
     "Data/Items.lua", "Data/ItemsClassic.lua", "Data/Sources.lua", "Data/ItemSources.lua",
-    "Modules/Role.lua", "Modules/Scanner.lua", "Modules/Gear.lua",
+    "Modules/Role.lua", "Modules/TalentDump.lua", "Modules/Scanner.lua", "Modules/Gear.lua",
     "Modules/Filters.lua", "Modules/Lists.lua",
 }
 
@@ -52,7 +52,7 @@ end
 
 for _, name in ipairs({ "test_restrictions", "test_util", "test_role", "test_gear",
                         "test_data", "test_scanner", "test_availability",
-                        "test_filters", "test_lists", "test_eligibility" }) do
+                        "test_filters", "test_lists", "test_eligibility", "test_talentdump" }) do
     local chunk, err = loadfile(root .. "/tests/lua/" .. name .. ".lua")
     if not chunk then error("load " .. name .. ": " .. tostring(err)) end
     print("== " .. name)

@@ -29,6 +29,7 @@ Data\Sources.lua
 Data\ItemSources.lua
 
 Modules\Role.lua
+Modules\TalentDump.lua
 Modules\Scanner.lua
 Modules\Gear.lua
 Modules\Filters.lua

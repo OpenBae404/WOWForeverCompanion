@@ -40,6 +40,7 @@ stub.localisedClass = "Druidin"
 function UnitClass() return stub.localisedClass, "DRUID", 11 end
 function UnitRace() return "Tauren", "Tauren" end
 function UnitFactionGroup() return "Horde" end
+function GetLocale() return stub.locale or "deDE" end
 function UnitLevel() return stub.level or 29 end
 function GetBuildInfo() return "1.60.1", "71139", "2026-11-30", 16001 end
 function GetMoney() return 123456 end
@@ -78,8 +79,51 @@ function GetProfessionInfo(index)
     return r[1], r[2], r[3], r[4], r[5], r[6], r[7]
 end
 C_Reputation = {}
-C_Traits = nil
-C_ClassTalents = nil
+-- A small but shaped C_Traits, so the diagnostic dump is exercised offline.
+stub.traitConfig = 7
+C_ClassTalents = { GetActiveConfigID = function() return stub.traitConfig end }
+local NODES = {
+    [1089] = {
+        [5001] = { posX = 1, posY = 1, activeRank = 5, maxRanks = 5, ranksPurchased = 5,
+                   type = 0, entryIDs = { 9001 }, activeEntry = { entryID = 9001, rank = 5 } },
+        [5002] = { posX = 2, posY = 1, activeRank = 0, maxRanks = 2, ranksPurchased = 0,
+                   type = 0, entryIDs = { 9002 } },
+    },
+    [1090] = {
+        [5003] = { posX = 1, posY = 1, activeRank = 3, maxRanks = 3, ranksPurchased = 3,
+                   type = 0, entryIDs = { 9003 }, activeEntry = { entryID = 9003, rank = 3 } },
+    },
+}
+local ENTRIES = { [9001] = { definitionID = 101, maxRanks = 5, type = 0 },
+                  [9002] = { definitionID = 102, maxRanks = 2, type = 0 },
+                  [9003] = { definitionID = 103, maxRanks = 3, type = 0 } }
+local DEFS = { [101] = { spellID = 1822 }, [102] = { spellID = 5221 },
+               [103] = { spellID = 774 } }
+C_Traits = {
+    GetConfigInfo = function(id)
+        if id ~= stub.traitConfig then return nil end
+        return { type = 4, treeIDs = { 1089, 1090 } }
+    end,
+    GetTreeInfo = function(_, treeID) return { name = "Tree " .. treeID, gates = {} } end,
+    GetTreeNodes = function(treeID)
+        local out = {}
+        for nodeID in pairs(NODES[treeID] or {}) do out[#out + 1] = nodeID end
+        table.sort(out)
+        return out
+    end,
+    GetNodeInfo = function(_, nodeID)
+        for _, tree in pairs(NODES) do if tree[nodeID] then return tree[nodeID] end end
+        return nil
+    end,
+    GetEntryInfo = function(_, entryID) return ENTRIES[entryID] end,
+    GetDefinitionInfo = function(defID) return DEFS[defID] end,
+    GetTreeCurrencyInfo = function(_, treeID)
+        return { { traitCurrencyID = treeID, quantity = 0, maxQuantity = 51,
+                   spent = treeID == 1089 and 5 or 3, name = "Tree " .. treeID } }
+    end,
+}
+C_Spell = { GetSpellInfo = function(id) return { name = "Spell " .. id } end }
+Enum.TraitConfigType = { Invalid = 0, Combat = 1, Generic = 2, CamelotCombat = 4 }
 
 -- The client's print goes to the chat frame. Keep the real one so the runner can report,
 -- and record what the addon said so a test can assert on it.

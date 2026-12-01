@@ -295,6 +295,76 @@ level 60 character. 136 engine assertions passed while both bugs were live.
   comparison, separating current-content from future-content recommendations as a browsable
   preview rather than an exclusion, and the dashboard layout itself.
 
+## Round 5 — GPT review of increment 1, commit `aba3d98`, 2026-12-01
+
+Three P0s. **All three accepted.** Two of them contradict claims I made in the previous
+handoff, and the review was right on both counts.
+
+### F018 — unknown eligibility fell through to "confirmed", and the NPC field was misapplied
+- **Status:** **accepted**, fixed. Two distinct defects under one finding.
+
+**(a) Unknown became confirmed.** `G.SourceReachable` returned `true` for
+`faction == "unknown"`, so `G.Availability` carried straight on to the phase check and
+answered `confirmed`. My handoff said "unknown is still not treated as usable-by-everyone".
+**That claim was false**, and 30,355 of 39,450 rows carried unknown faction, so it was false at
+scale. A character with no recorded faction also skipped the check entirely — fail-open.
+
+Fixed with a real three-state: `G.SourceEligibility` returns `eligible` / `ineligible` /
+`unknown`, and `G.Availability` gained an **`unverified`** state meaning "a route exists in
+this phase, but we cannot confirm you may use it". Unverified never enters the default
+recommendations; it has its own filter, which is the exploratory view the review asked for. A
+character with no faction yields `unknown`, not `eligible`.
+
+**(b) The NPC field was applied to kills.** This is the more serious half, and the review's
+reasoning — a successful join proves coverage, not meaning — was exactly right. I checked the
+dataset:
+
+| Check | Result |
+|---|---|
+| Herod, Ebonroc, Ragnaros, Onyxia, Baron Rivendare, Battleguard Sartura, Arugal, Hogger | **every one has `friendly_to = NULL`** |
+| Drop sources that *do* carry a side | Sentinel Amarassan, Tamra Stormpike, Captain Gerogg Hammertoe — Alliance-**friendly** NPCs |
+
+So `friendly_to` records who an NPC is *friendly to*. That decides whether you can **trade**;
+it says nothing about whether you can kill something and loot it. Worse, the meaning was
+inverted: an Alliance-friendly NPC is a perfectly good Horde target, and I was marking its loot
+as Horde-inaccessible. 917 Alliance and 189 Horde drop rows were wrongly restricted.
+
+Now: `vendor` is faction-gated, because you cannot trade with someone hostile to you. `quest`
+uses `quests.faction` and `quests.classes`, which are about eligibility by definition.
+`drop`, `container`, `object` and `crafted` are **open** — a hostile creature does not check
+your faction before dropping loot. That is a statement about the game, not a guess, which is
+why it is `open` rather than `unknown`.
+
+**Guard:** the build now fails if any drop, container or object row is faction-gated. Gates
+after the fix: 34,228 open, 5,220 faction, 2 unknown; faction-gated rows split 2,648 Alliance /
+2,325 Horde / 247 class-restricted-but-shared.
+
+**Tests:** `test_eligibility.lua` rewritten — 30 assertions covering all three states, a
+factionless character, class lists, that no kill is faction-gated, that vendors are, and that
+one Alliance-gated item reads `faction` for Horde, `confirmed` for Alliance and `unverified`
+for a character whose faction is unknown.
+
+### F019 — talent recognition called "blocked" with no tool to unblock it
+- **Status:** **accepted**, fixed. Fair hit.
+- I wrote that D11 was "blocked on a live `C_Traits` dump" while `/fc export` printed only tree
+  names, ids and total points spent — nothing node-level. Declaring a dependency on the user
+  without building the thing that collects it is not a blocker, it is an unfinished task.
+- `Modules/TalentDump.lua` and `/fc talents dump` now record, per node: node id, position,
+  active rank, maximum ranks, ranks purchased, type, subtree id, the active entry, and every
+  entry resolved to its definition id, **spell id** and name. Per tree: id, name, currency and
+  points spent. Per config: id, type, and `Enum.TraitConfigType` itself so the value can be
+  checked rather than assumed. Unspent nodes included — the mapping needs the whole tree.
+- Read-only, refuses under any restriction, every value through the secret gate, stored in
+  conventional SavedVariables. Instructions: [`docs/TALENT_DUMP.md`](docs/TALENT_DUMP.md).
+- **Tests:** `test_talentdump.lua`, 24 assertions, against a shaped `C_Traits` stub — including
+  that it refuses under restriction, that no secret reaches SavedVariables, and that a client
+  without `C_Traits` produces nothing rather than a fabricated dump.
+
+### Still open from this round
+Raid-dependency and PvP-rank acquisition gates, item-level restrictions as distinct from
+source-level ones, and the cross-check of level-60 recommendations against a second source.
+Tracked in `PROJECT_PLAN.md`.
+
 ## Round 4 — screen recording review, 2026-12-01
 
 Source: the user's 49-second capture, `2026-12-01 17-36-43.mkv`, first half ForeverCompanion

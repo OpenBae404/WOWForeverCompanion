@@ -109,30 +109,51 @@ def test_source_rows_carry_their_derived_phase():
     assert out[1][0]["phaseNote"]
 
 
-def test_faction_comes_from_the_npc_and_quest_tables():
-    """F016: an Alliance vendor and quest were recommended to a Horde character."""
-    npcs = {10: "Alliance", 11: "Horde", 12: "Both"}
-    quests = {99: {"faction": "Alliance", "classes": "Paladin"},
-              98: {"faction": "Both", "classes": None}}
-
-    assert normalize.faction_for_source("vendor", 10, npcs, quests) == ("Alliance", None)
-    assert normalize.faction_for_source("drop", 11, npcs, quests) == ("Horde", None)
-    assert normalize.faction_for_source("vendor", 12, npcs, quests) == ("Both", None)
-    # An NPC we do not know is unknown, never assumed usable by everyone.
-    assert normalize.faction_for_source("vendor", 404, npcs, quests) == ("unknown", None)
-    assert normalize.faction_for_source("quest", 99, npcs, quests) == ("Alliance", "Paladin")
-    assert normalize.faction_for_source("quest", 98, npcs, quests) == ("Both", None)
-    assert normalize.faction_for_source("quest", 404, npcs, quests) == ("unknown", None)
-    # Crafting is not faction-gated; the recipe's own availability is a separate question.
-    assert normalize.faction_for_source("crafted", None, npcs, quests) == ("Both", None)
+NPCS = {10: "Alliance", 11: "Horde", 12: "Both"}
+QUESTS = {99: {"faction": "Alliance", "classes": "Paladin"},
+          98: {"faction": "Both", "classes": None},
+          97: {"faction": "Both", "classes": "Druid"}}
 
 
-def test_source_rows_carry_faction_and_class_restriction():
+def test_a_vendor_is_faction_gated_because_you_cannot_trade_with_an_enemy():
+    assert normalize.eligibility_for_source("vendor", 10, NPCS, QUESTS) == (
+        "faction", "Alliance", None)
+    assert normalize.eligibility_for_source("vendor", 12, NPCS, QUESTS) == (
+        "open", "Both", None)
+    # An NPC we do not know is unknown, never assumed usable by everyone (F018).
+    assert normalize.eligibility_for_source("vendor", 404, NPCS, QUESTS) == (
+        "unknown", "unknown", None)
+
+
+def test_a_kill_is_never_faction_gated():
+    """F018: `npcs.friendly_to` says who an NPC is friendly to, not who may loot it.
+
+    Verified against the dataset: every hostile boss carries friendly_to = NULL, while the
+    drop sources that do carry a side are NPCs a player of the other faction can kill.
+    """
+    for kind in ("drop", "container", "object", "crafted"):
+        gate, faction, classes = normalize.eligibility_for_source(kind, 10, NPCS, QUESTS)
+        assert gate == "open", kind
+        assert classes is None
+
+
+def test_quest_eligibility_comes_from_the_quest_table():
+    assert normalize.eligibility_for_source("quest", 99, NPCS, QUESTS) == (
+        "faction", "Alliance", "Paladin")
+    assert normalize.eligibility_for_source("quest", 98, NPCS, QUESTS) == (
+        "open", "Both", None)
+    # Shared by faction but limited by class is still a gate.
+    assert normalize.eligibility_for_source("quest", 97, NPCS, QUESTS) == (
+        "faction", "Both", "Druid")
+    assert normalize.eligibility_for_source("quest", 404, NPCS, QUESTS) == (
+        "unknown", "unknown", None)
+
+
+def test_source_rows_carry_their_gate_faction_and_class_restriction():
     rows = [{"item_id": 1, "kind": "quest", "source_id": 99, "name": "A quest",
              "zone": "Elwynn Forest", "min_level": 10, "max_level": 12,
              "extra": None, "chance": None}]
-    out = normalize.sources(rows, BUILD, WHEN, npc_factions={},
-                            quest_restrictions={99: {"faction": "Alliance",
-                                                     "classes": "Paladin"}})
+    out = normalize.sources(rows, BUILD, WHEN, npc_factions={}, quest_restrictions=QUESTS)
+    assert out[1][0]["gate"] == "faction"
     assert out[1][0]["faction"] == "Alliance"
     assert out[1][0]["classOnly"] == "Paladin"

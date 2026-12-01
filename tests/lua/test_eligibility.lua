@@ -1,87 +1,127 @@
 local ns, T = ...
 local G = ns.Gear
 
--- F016: the live test recommended an Alliance vendor and an Alliance quest to a Horde druid.
--- Faction and class eligibility now come from the dataset's own npc and quest tables.
+-- F016 found that faction eligibility was not modelled at all.
+-- F018 found two follow-on defects: unknown eligibility fell through to "eligible", and the
+-- NPC faction field was applied to kills as well as to trades, which inverts its meaning.
 
 local function druid(faction)
     return { classID = 11, class = "Druidin", classFile = "DRUID", level = 60,
              faction = faction, equipped = {}, bags = {}, bank = {} }
 end
+local horde, alliance, factionless = druid("Horde"), druid("Alliance"), druid(nil)
 
--- Source-level reachability -------------------------------------------------------------------
-local horde, alliance = druid("Horde"), druid("Alliance")
-
-T.eq(G.SourceReachable({ faction = "Horde" }, horde), true, "a Horde source suits a Horde player")
-T.eq(G.SourceReachable({ faction = "Alliance" }, horde), false,
-    "an Alliance source does not")
-T.eq(select(2, G.SourceReachable({ faction = "Alliance" }, horde)), "faction",
-    "and the reason is the faction")
-T.eq(G.SourceReachable({ faction = "Both" }, horde), true, "a shared source suits either")
-T.eq(G.SourceReachable({ faction = "unknown" }, horde), true,
-    "an unknown faction is not treated as a block, only as unconfirmed elsewhere")
-T.eq(G.SourceReachable({ faction = "Alliance" }, alliance), true,
-    "the same source suits an Alliance player")
-
-T.eq(G.SourceReachable({ faction = "Both", classOnly = "Paladin" }, horde), false,
-    "a Paladin-only quest is not reachable by a Druid")
-T.eq(select(2, G.SourceReachable({ faction = "Both", classOnly = "Paladin" }, horde)), "class",
-    "and the reason is the class")
-T.eq(G.SourceReachable({ faction = "Both", classOnly = "Druid" }, horde), true,
-    "a Druid-only quest is")
-T.eq(G.SourceReachable({ faction = "Both", classOnly = "Warrior; Druid" }, horde), true,
-    "and so is a list that includes Druid")
-
--- The class name used must be the English one, never the localised one.
 T.eq(G.ClassName(horde), "Druid", "the English class name is resolved from the class id")
 
--- Over the real dataset -------------------------------------------------------------------
-local hordeRows = G.Report(horde, "druid-feral-dps-60", { limit = 5 })
-T.ok(hordeRows ~= nil, "a Horde report is produced")
+-- Three states, and "unknown" is not a yes -------------------------------------------------
+T.eq(G.SourceEligibility({ gate = "open" }, horde), "eligible", "an open route suits anyone")
+T.eq(G.SourceEligibility({ gate = "faction", faction = "Horde" }, horde), "eligible",
+    "a Horde-gated route suits a Horde player")
+T.eq(G.SourceEligibility({ gate = "faction", faction = "Alliance" }, horde), "ineligible",
+    "an Alliance-gated route does not")
+T.eq(select(2, G.SourceEligibility({ gate = "faction", faction = "Alliance" }, horde)),
+    "faction", "and the reason is the faction")
+T.eq(G.SourceEligibility({ gate = "faction", faction = "Alliance" }, alliance), "eligible",
+    "the same route suits an Alliance player")
+T.eq(G.SourceEligibility({ gate = "unknown" }, horde), "unknown",
+    "an unknown gate is unknown, NOT eligible")
 
-local leaked
-for _, row in ipairs(hordeRows) do
+-- Missing character faction is handled conservatively.
+T.eq(G.SourceEligibility({ gate = "faction", faction = "Horde" }, factionless), "unknown",
+    "without the character's faction, eligibility is unknown rather than assumed")
+T.eq(G.SourceEligibility({ gate = "open" }, factionless), "eligible",
+    "but an open route is still open")
+
+-- Class restrictions.
+T.eq(G.SourceEligibility({ gate = "faction", faction = "Both", classOnly = "Paladin" },
+    horde), "ineligible", "a Paladin-only quest is not for a Druid")
+T.eq(select(2, G.SourceEligibility({ gate = "faction", faction = "Both",
+    classOnly = "Paladin" }, horde)), "class", "and the reason is the class")
+T.eq(G.SourceEligibility({ gate = "faction", faction = "Both", classOnly = "Druid" },
+    horde), "eligible", "a Druid-only quest is")
+T.eq(G.SourceEligibility({ gate = "faction", faction = "Both",
+    classOnly = "Warrior; Druid" }, horde), "eligible", "and so is a list including Druid")
+
+-- SourceReachable must not report unknown as reachable.
+T.eq(G.SourceReachable({ gate = "unknown" }, horde), false,
+    "the yes/no helper treats unknown as not reachable")
+
+-- F018: a kill is never faction-gated ------------------------------------------------------
+local gatedDrop, gatedOpen = 0, 0
+for _, shared in ipairs(ns.Data.Sources) do
+    if shared.kind == "drop" or shared.kind == "container" or shared.kind == "object" then
+        if shared.gate == "faction" then gatedDrop = gatedDrop + 1 end
+        if shared.gate == "open" then gatedOpen = gatedOpen + 1 end
+    end
+end
+T.eq(gatedDrop, 0,
+    "no kill, container or object is faction-gated: friendly_to records who an NPC is "
+    .. "friendly to, not who may loot it")
+T.ok(gatedOpen > 100, "and those routes are explicitly open rather than unknown")
+
+-- Vendors are where the field does mean eligibility.
+local gatedVendors = 0
+for _, shared in ipairs(ns.Data.Sources) do
+    if shared.kind == "vendor" and shared.gate == "faction" then
+        gatedVendors = gatedVendors + 1
+    end
+end
+T.ok(gatedVendors > 100, "vendors are faction-gated, because you cannot trade with an enemy")
+
+-- Availability keeps phase and eligibility apart --------------------------------------------
+T.ok(G.AVAILABILITY_STATES.unverified, "an 'unverified' state exists for unclear eligibility")
+
+local rows = G.Report(horde, "druid-feral-dps-60", { limit = 5 })
+T.ok(rows ~= nil, "a Horde report is produced")
+
+local bad
+for _, row in ipairs(rows) do
     for _, candidate in ipairs(row.acquire) do
+        if candidate.availability ~= "confirmed" then bad = candidate.item.name end
+        local reachable = false
         for _, ref in ipairs(ns.Data.ItemSources[candidate.itemID] or {}) do
             local shared = ns.Data.Sources[ref.s]
-            -- At least one source must actually be reachable, or it should not be offered.
+            local prov = shared and ns.Data.Prov[shared.prov]
+            if shared and prov and prov.phase == ns.Data.Manifest.currentPhase
+                and G.SourceEligibility(shared, horde) == "eligible" then
+                reachable = true
+            end
+        end
+        if not reachable then bad = candidate.item.name end
+    end
+end
+T.nilish(bad, "every acquirable recommendation has an eligible, in-phase source")
+
+-- A vendor-only item from the other faction reports that, both ways round.
+local allianceOnly
+for itemID, refs in pairs(ns.Data.ItemSources) do
+    if G.Item(itemID) then
+        local onlyAlliance, any = true, false
+        for _, ref in ipairs(refs) do
+            local shared = ns.Data.Sources[ref.s]
             if shared then
-                local prov = ns.Data.Prov[shared.prov]
-                if G.SourceReachable(shared, horde) and prov
-                    and prov.phase == ns.Data.Manifest.currentPhase then
-                    candidate._ok = true
+                any = true
+                if not (shared.gate == "faction" and shared.faction == "Alliance") then
+                    onlyAlliance = false
                 end
             end
         end
-        if not candidate._ok then leaked = candidate.item.name end
+        if any and onlyAlliance then allianceOnly = itemID break end
     end
-end
-T.nilish(leaked, "every acquirable recommendation has a reachable, in-phase source")
-
--- An item whose only route is the other faction reports that, and is filtered out.
-local allianceOnly
-for itemID in pairs(ns.Data.ItemSources) do
-    local sources = ns.Data.ItemSources[itemID]
-    local onlyAlliance, any = true, false
-    for _, ref in ipairs(sources) do
-        local shared = ns.Data.Sources[ref.s]
-        if shared then
-            any = true
-            if shared.faction ~= "Alliance" then onlyAlliance = false end
-        end
-    end
-    if any and onlyAlliance and G.Item(itemID) then allianceOnly = itemID break end
 end
 if allianceOnly then
     T.eq(G.Availability(allianceOnly, horde), "faction",
-        "an Alliance-only item reads as faction-blocked for a Horde character")
+        "an Alliance-gated item reads as faction-blocked for Horde")
     T.eq(G.Availability(allianceOnly, alliance), "confirmed",
-        "and as obtainable for an Alliance character")
+        "and as obtainable for Alliance")
+    T.eq(G.Availability(allianceOnly, factionless), "unverified",
+        "and as unverified when the character's faction is unknown")
 else
-    T.ok(false, "the dataset should contain at least one Alliance-only item")
+    T.ok(false, "the dataset should contain at least one Alliance-gated item")
 end
 
--- The filter exposes them rather than hiding them silently.
+-- Both states are exposed as filters rather than hidden.
 T.ok(ns.Filters.BY_KEY.blocked ~= nil, "a 'wrong faction/class' filter exists")
-T.ok(ns.L.FILTER_BLOCKED:find("^%[") == nil, "and has a label string")
-T.ok(ns.L.FILTER_TIP_BLOCKED:find("^%[") == nil, "and a tooltip string")
+T.ok(ns.Filters.BY_KEY.unverified ~= nil, "and an 'eligibility unclear' filter")
+T.ok(ns.L.FILTER_UNVERIFIED:find("^%[") == nil, "which has a label string")
+T.ok(ns.L.FILTER_TIP_UNVERIFIED:find("^%[") == nil, "and a tooltip string")

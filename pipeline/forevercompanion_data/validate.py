@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from .normalize import CURRENT_PHASE, FACTIONS, SOURCE_KINDS, VALID_PHASES
+from .normalize import (CURRENT_PHASE, FACTION_GATED_KINDS, FACTIONS, GATES,
+                        OPEN_KINDS, SOURCE_KINDS, VALID_PHASES)
 from .schema import CONFIDENCE, ENVELOPE_FIELDS
 
 
@@ -67,6 +68,17 @@ def validate(forever: dict, classic: dict, srcs: dict, prof: dict, build: str) -
             if rec.get("faction") not in FACTIONS:
                 errors.append(f"{where}: faction {rec.get('faction')!r} is not one of "
                               f"{sorted(FACTIONS)}")
+            gate = rec.get("gate")
+            if gate not in GATES:
+                errors.append(f"{where}: gate {gate!r} is not one of {sorted(GATES)}")
+            # F018: a kill or a container is not faction-gated. `npcs.friendly_to` says who an
+            # NPC is friendly to, which decides trading, not looting.
+            if rec["kind"] in OPEN_KINDS and gate == "faction":
+                errors.append(
+                    f"{where}: a {rec['kind']} row is faction-gated. friendly_to records who "
+                    "an NPC is friendly to, not who may loot it (F018)")
+            if gate == "faction" and rec.get("faction") in (None, "unknown"):
+                errors.append(f"{where}: gated by faction but no faction named")
 
     phases: dict[str, int] = {}
     for rows in srcs.values():
@@ -77,10 +89,15 @@ def validate(forever: dict, classic: dict, srcs: dict, prof: dict, build: str) -
     for rows in srcs.values():
         for rec in rows:
             factions[rec.get("faction")] = factions.get(rec.get("faction"), 0) + 1
+    gated = {}
+    for rows in srcs.values():
+        for rec in rows:
+            if rec.get("gate") == "faction":
+                gated[rec.get("faction")] = gated.get(rec.get("faction"), 0) + 1
     for side in ("Alliance", "Horde"):
-        if not factions.get(side):
+        if not gated.get(side):
             errors.append(
-                f"no acquisition row is {side}-only: the faction classifier did nothing, "
+                f"no acquisition row is gated to {side}: the faction classifier did nothing, "
                 "which is how an Alliance vendor was recommended to a Horde character (F016)")
 
     off_current = sum(n for phase, n in phases.items() if phase != CURRENT_PHASE)

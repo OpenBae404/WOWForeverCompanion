@@ -115,6 +115,7 @@ def _source_tables(records: dict, prov: ProvTable) -> tuple[str, str, int]:
                 "zone": rec["zone"],
                 "minLevel": rec["minLevel"],
                 "maxLevel": rec["maxLevel"],
+                "gate": rec.get("gate"),
                 "faction": rec.get("faction"),
                 "classOnly": rec.get("classOnly"),
                 "prov": prov.ref(rec["prov"]),

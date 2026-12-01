@@ -64,11 +64,14 @@ current-content correctness; multi-specialisation support. **Not met yet.** Prog
 | D4 | Class proficiency keyed by id, failing closed | **done** (F012) |
 | D5 | Row layout without overlap | **done** (F017) |
 | D6 | Reputation requirement surfaced | partial — shown per item; not yet checked against the character's standing |
+| D13 | Three-state source eligibility | **done** (F018) |
+| D14 | Item-level restrictions, separate from source-level | **not started** |
+| D15 | Raid-dependency and PvP-rank gates | **not started** |
 | D7 | Quest prerequisites and chains | **not started** — needs quest-chain ingestion |
 | D8 | Crafting recipe and material availability | **not started** — needs the profession dataset |
 | D9 | PvP rank requirements | **not started** |
 | D10 | Stat weights cross-checked against a second source | **not started** — compare our level 60 ranking against ForeverDB's own BiS picks per slot |
-| D11 | Automatic talent recognition by verified node id | **blocked** — needs a `C_Traits` dump from the live client |
+| D11 | Automatic talent recognition by verified node id | **unblocked** — `/fc talents dump` built (F019); needs one run per spec from the live client |
 | D12 | Equipped items that cannot be read | **not started** — needs `C_Item.RequestLoadItemDataByID` warming |
 | U1 | Two-column layout, model and score left, actions right | **not started** — the biggest remaining UI gap |
 | U2 | "BiS owned" progress with a segmented bar | **not started** |

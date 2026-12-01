@@ -78,7 +78,8 @@ UI.drawers.dashboard = function(content)
                 or T.Wrap("textDim", L.FOREVER_CLIENT_STATS)
             marks[#marks + 1] = candidate.availability == "confirmed"
                 and T.Wrap("good", L.AVAIL_CONFIRMED)
-                or T.Wrap("bad", candidate.availability == "future" and L.AVAIL_FUTURE
+                or T.Wrap("warn", candidate.availability == "future" and L.AVAIL_FUTURE
+                    or candidate.availability == "unverified" and L.AVAIL_UNVERIFIED
                     or L.AVAIL_UNKNOWN)
             if entry.owned then table.insert(marks, 1, T.Wrap("good", L.EQUIP_NOW)) end
             W.ItemRow(content, candidate.itemID, candidate.item, {

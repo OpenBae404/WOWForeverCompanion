@@ -35,7 +35,13 @@ local function marksFor(candidate)
     if candidate.availability == "confirmed" then
         marks[#marks + 1] = T.Wrap("good", L.AVAIL_CONFIRMED)
     elseif candidate.availability == "future" then
-        marks[#marks + 1] = T.Wrap("bad", L.AVAIL_FUTURE)
+        marks[#marks + 1] = T.Wrap("warn", L.AVAIL_FUTURE)
+    elseif candidate.availability == "unverified" then
+        marks[#marks + 1] = T.Wrap("warn", L.AVAIL_UNVERIFIED)
+    elseif candidate.availability == "faction" then
+        marks[#marks + 1] = T.Wrap("bad", L.AVAIL_FACTION)
+    elseif candidate.availability == "class" then
+        marks[#marks + 1] = T.Wrap("bad", L.AVAIL_CLASS)
     else
         marks[#marks + 1] = T.Wrap("bad", L.AVAIL_UNKNOWN)
     end

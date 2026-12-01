@@ -30,7 +30,7 @@ def source_row(**over):
     rec = {"kind": "drop", "sourceID": 3, "name": "Herod", "zone": "SM",
            "minLevel": 40, "maxLevel": 40, "extra": None, "chance": 25.0,
            "phaseNote": "dungeon content, available since launch",
-           "faction": "Both", "classOnly": None,
+           "gate": "open", "faction": "Both", "classOnly": None,
            "prov": prov(confidence="COMMUNITY_ESTIMATE")}
     rec.update(over)
     return rec
@@ -47,8 +47,8 @@ def base():
         # have classified something: a dataset where everything is "available to everyone" is
         # how raid loot (F011) and Alliance vendors (F016) reached a Horde character.
         {1: [source_row(),
-             source_row(faction="Alliance"),
-             source_row(faction="Horde"),
+             source_row(kind="vendor", gate="faction", faction="Alliance"),
+             source_row(kind="vendor", gate="faction", faction="Horde"),
              source_row(zone="Naxxramas", phaseNote="not confirmed for Forever",
                         prov=prov(phase="unknown"))]},
         {11: {"name": "Druid", "weapons": ["Staff"], "armor": {"Leather": 1}}},
@@ -149,6 +149,21 @@ def test_an_unknown_faction_value_is_rejected():
     forever, classic, srcs, prof = base()
     srcs[1] = [source_row(faction="Neutralish")]
     assert any("is not one of" in e for e in
+               validate.validate(forever, classic, srcs, prof, BUILD))
+
+
+def test_a_faction_gated_kill_is_rejected():
+    """F018: friendly_to decides trading, not looting."""
+    forever, classic, srcs, prof = base()
+    srcs[1] = srcs[1] + [source_row(kind="drop", gate="faction", faction="Alliance")]
+    assert any("not who may loot it" in e for e in
+               validate.validate(forever, classic, srcs, prof, BUILD))
+
+
+def test_a_gate_without_a_faction_is_rejected():
+    forever, classic, srcs, prof = base()
+    srcs[1] = srcs[1] + [source_row(kind="vendor", gate="faction", faction="unknown")]
+    assert any("no faction named" in e for e in
                validate.validate(forever, classic, srcs, prof, BUILD))
 
 

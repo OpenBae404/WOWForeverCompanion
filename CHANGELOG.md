@@ -133,6 +133,23 @@ Blizzard policy text could not be retrieved without logging in.
 
 ## [Unreleased] — working toward v0.2.0
 
+### Fixed (round 5)
+- **Unknown eligibility was being reported as confirmed** (F018a). `SourceReachable` returned
+  true for an unknown faction, so the item read as obtainable — and 30,355 of 39,450 rows
+  carried unknown faction. A character with no recorded faction skipped the check entirely.
+  Eligibility is now genuinely three-state, availability gained an `unverified` state with its
+  own filter, and a missing character faction yields unknown rather than eligible.
+- **The NPC faction field was applied to kills** (F018b). `npcs.friendly_to` records who an NPC
+  is *friendly to*, which decides trading, not looting — verified against the dataset, where
+  every hostile boss carries `friendly_to = NULL` and the drop sources that do carry a side are
+  Alliance-friendly NPCs a Horde player can kill. Vendors are faction-gated; kills, containers,
+  objects and crafts are open. The build now fails if any kill is faction-gated.
+
+### Added (round 5)
+- `/fc talents dump` and `Modules/TalentDump.lua`: a read-only diagnostic recording node ids,
+  active and maximum ranks, entries, definitions and **spell ids** per talent tree. Refuses
+  under any restriction, stores nothing secret. Instructions in `docs/TALENT_DUMP.md`.
+
 ### Fixed
 - **Alliance sources were recommended to a Horde character** (F016). Faction eligibility was
   not modelled at all. The dataset already carried the answer — `npcs.friendly_to` and

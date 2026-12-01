@@ -221,64 +221,102 @@ function G.ClassName(char)
     return prof and prof.name or nil
 end
 
---- Can this character use this acquisition route at all?
--- Returns true, or false plus the reason. Faction and class restrictions come from the
--- dataset's own npc and quest tables (review finding F016).
-function G.SourceReachable(shared, char)
-    local faction = shared.faction
-    if faction == "Alliance" or faction == "Horde" then
-        if char.faction and faction ~= char.faction then
-            return false, "faction", faction
-        end
-    end
+--- Three-state eligibility for one acquisition route.
+-- Returns "eligible" | "ineligible" | "unknown", plus a reason and a detail.
+--
+-- Review finding F018: unknown eligibility used to fall through to "eligible" and the item
+-- then read as confirmed. Unknown now stays unknown all the way to the UI, and a character
+-- with no recorded faction or class is treated as unknown rather than unrestricted.
+function G.SourceEligibility(shared, char)
+    local gate = shared.gate
+    if gate == "open" then return "eligible" end
+    if gate ~= "faction" then return "unknown", "gate", gate end
+    if not char then return "unknown", "character", "no character" end
+
     local classOnly = shared.classOnly
     if classOnly then
         local className = G.ClassName(char)
-        -- The restriction is a list like "Paladin" or "Warrior; Shaman".
-        if className and not classOnly:find(className, 1, true) then
-            return false, "class", classOnly
+        if not className then
+            return "unknown", "class", classOnly
+        end
+        if not classOnly:find(className, 1, true) then
+            return "ineligible", "class", classOnly
         end
     end
-    return true
+
+    local faction = shared.faction
+    if faction == "Alliance" or faction == "Horde" then
+        if not char.faction then
+            -- Conservative: without the character's faction we cannot claim eligibility.
+            return "unknown", "faction", faction
+        end
+        if faction ~= char.faction then
+            return "ineligible", "faction", faction
+        end
+    elseif faction ~= "Both" then
+        return "unknown", "faction", tostring(faction)
+    end
+    return "eligible"
 end
 
---- Availability for a character, accounting for content phase AND eligibility.
--- Returns state, note. state is "confirmed", "future", "faction", "class" or "unknown".
--- Only "confirmed" means the character can go and get it now.
+--- Kept for callers that only want a yes/no. "unknown" is NOT a yes.
+function G.SourceReachable(shared, char)
+    local state, reason, detail = G.SourceEligibility(shared, char)
+    if state == "eligible" then return true end
+    return false, reason, detail
+end
+
+-- Availability states, worst to best. "unverified" means a route exists in this phase but we
+-- cannot confirm the character may use it, so it belongs in an exploratory view, never in the
+-- default recommendations.
+G.AVAILABILITY_STATES = {
+    confirmed = true, unverified = true, future = true,
+    faction = true, class = true, unknown = true,
+}
+
+--- Availability for a character: content phase AND eligibility, kept apart.
+-- Returns state, note.
 function G.Availability(itemID, char)
     local sources = ns.Data.ItemSources and ns.Data.ItemSources[itemID]
     if not sources or #sources == 0 then return "unknown", "no known source" end
 
     local currentIndex = ns.Util.PhaseIndex(ns.Data.Manifest and ns.Data.Manifest.currentPhase)
-    local future, unknown, blocked, blockedKind
+    local unverified, future, unknown, blockedFaction, blockedClass
+
     for _, ref in ipairs(sources) do
         local shared = ns.Data.Sources[ref.s]
         local prov = shared and ns.Data.Prov[shared.prov]
-        local where = shared and (shared.zone or shared.name) or "an unrecorded source"
         if shared then
-            local reachable, why, detail = true, nil, nil
-            if char then reachable, why, detail = G.SourceReachable(shared, char) end
-            if not reachable then
-                blocked = blocked or (where .. ": " .. (why == "faction"
-                    and (tostring(detail) .. " only") or ("requires " .. tostring(detail))))
-                blockedKind = blockedKind or why
-            elseif not prov or not prov.phase then
-                unknown = unknown or ("source phase not recorded: " .. where)
-            else
-                local index = ns.Util.PhaseIndex(prov.phase)
-                if not index or not currentIndex then
-                    unknown = unknown or (where .. ": not confirmed for Forever")
-                elseif index <= currentIndex then
-                    return "confirmed", shared.kind .. ": " .. where
+            local where = shared.zone or shared.name or "an unrecorded source"
+            local state, reason, detail = G.SourceEligibility(shared, char)
+            local phaseIndex = prov and prov.phase and ns.Util.PhaseIndex(prov.phase) or nil
+            local inPhase = phaseIndex and currentIndex and phaseIndex <= currentIndex
+
+            if state == "ineligible" then
+                if reason == "faction" then
+                    blockedFaction = blockedFaction or (where .. ": " .. tostring(detail) .. " only")
                 else
-                    future = future or (where .. ": opens in a later content phase")
+                    blockedClass = blockedClass or (where .. ": requires " .. tostring(detail))
                 end
+            elseif not phaseIndex then
+                unknown = unknown or (where .. ": not confirmed for Forever")
+            elseif not inPhase then
+                future = future or (where .. ": opens in a later content phase")
+            elseif state == "eligible" then
+                return "confirmed", shared.kind .. ": " .. where
+            else
+                -- In phase, but we cannot confirm the character may use this route.
+                unverified = unverified or (where .. ": eligibility not confirmed ("
+                    .. tostring(reason) .. ")")
             end
         end
     end
+
+    if unverified then return "unverified", unverified end
     if future then return "future", future end
     if unknown then return "unknown", unknown end
-    if blocked then return blockedKind, blocked end
+    if blockedFaction then return "faction", blockedFaction end
+    if blockedClass then return "class", blockedClass end
     return "unknown", "source phase not recorded"
 end
 

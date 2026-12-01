@@ -100,11 +100,15 @@ def cmd_report(args) -> int:
     print(f"items by confidence {by_conf}")
     print(f"source rows by kind {kinds}")
     print(f"source rows by phase {phases}")
-    factions: dict[str, int] = {}
+    gates: dict[str, int] = {}
+    gated_sides: dict[str, int] = {}
     for rows in srcs.values():
         for rec in rows:
-            factions[rec["faction"]] = factions.get(rec["faction"], 0) + 1
-    print(f"source rows by faction {factions}")
+            gates[rec["gate"]] = gates.get(rec["gate"], 0) + 1
+            if rec["gate"] == "faction":
+                gated_sides[rec["faction"]] = gated_sides.get(rec["faction"], 0) + 1
+    print(f"source rows by eligibility gate {gates}")
+    print(f"faction-gated rows by side {gated_sides}")
     print(f"items with no source in the current phase (not obtainable now) {unobtainable}")
     print(f"source rows with no drop chance (rendered [?]) {chanceless}")
     print(f"items with no known source at all  "

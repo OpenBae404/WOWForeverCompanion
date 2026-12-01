@@ -110,6 +110,23 @@ end
 -- Diagnostics for a bug report. Prints to chat and stores a copy in SavedVariables so it can
 -- be copied out of the .lua file after /reload. Reads nothing beyond what the addon already
 -- scanned.
+handlers.talents = function(argument)
+    if argument ~= "dump" then
+        say("use /fc talents dump — records your talent trees for diagnosis, changes nothing")
+        return
+    end
+    local summary, reason = ns.TalentDump.Run()
+    if not summary then
+        say("talent dump failed: " .. tostring(reason))
+        return
+    end
+    say(string.format("talent dump: config %s (type %s), %d tree(s), %d node(s), %d point(s)",
+        tostring(summary.configID), tostring(summary.configType), summary.trees,
+        summary.nodes, summary.spent))
+    say("now type /reload, then send ForeverCompanionDB.talentDump from")
+    say("WTF\\Account\\<ACCOUNT>\\SavedVariables\\ForeverCompanion.lua")
+end
+
 handlers.export = function()
     local char = ns.Char()
     local manifest = ns.Data and ns.Data.Manifest
@@ -161,7 +178,8 @@ end
 
 handlers.help = function()
     say("/fc, /fc gear, /fc bis, /fc progress, /fc craft, /fc settings, /fc scan,")
-    say("/fc role <role|clear>, /fc classic on|off, /fc export, /fc debug")
+    say("/fc role <role|clear>, /fc classic on|off, /fc export, /fc debug,")
+    say("/fc talents dump")
 end
 
 SLASH_FOREVERCOMPANION1 = "/fc"

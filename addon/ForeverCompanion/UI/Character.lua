@@ -207,7 +207,8 @@ UI.drawers.character = function(content)
                 and T.Wrap("warn", L.CLASSIC_DERIVED) or T.Wrap("textDim", L.FOREVER_CLIENT_STATS)
             marks[#marks + 1] = pick.availability == "confirmed"
                 and T.Wrap("good", L.AVAIL_CONFIRMED)
-                or T.Wrap("bad", pick.availability == "future" and L.AVAIL_FUTURE or L.AVAIL_UNKNOWN)
+                or T.Wrap("warn", pick.availability == "future" and L.AVAIL_FUTURE
+            or pick.availability == "unverified" and L.AVAIL_UNVERIFIED or L.AVAIL_UNKNOWN)
             W.ItemRow(content, pick.itemID, pick.item, {
                 value = string.format("%+.2f", pick.score - (row.equippedScore or 0)),
                 meta = string.format("%s · %s", L["SLOT_" .. row.slot.key],
