@@ -45,7 +45,10 @@ def _val(v) -> str:
     if isinstance(v, dict):
         # Omit empty keys: a nil or false in the emitted table is bytes that say nothing, and
         # "absent" is how DATA_SCHEMA.md represents UNAVAILABLE anyway.
-        kept = [k for k in sorted(v, key=str) if v[k] not in (None, False, "", {}, [])]
+        # An empty table is kept: "explicitly none" is different from "not stated", and
+        # an UNAVAILABLE weight profile carries factors = {} on purpose.
+        kept = [k for k in sorted(v, key=str) if v[k] is not None and v[k] is not False
+                and v[k] != ""]
         return "{" + ",".join(f"{_key(k)}={_val(v[k])}" for k in kept) + "}"
     if isinstance(v, (list, tuple)):
         return "{" + ",".join(_val(x) for x in v) + "}"
@@ -129,7 +132,7 @@ def _source_tables(records: dict, prov: ProvTable) -> tuple[str, str, int]:
     return "\n".join(lines), f"ns.Data.Sources = {_val(sources)}\n", len(sources)
 
 
-def emit(forever, classic, srcs, prof, phases, build, meta) -> dict:
+def emit(forever, classic, srcs, prof, phases, build, meta, weights, scales) -> dict:
     prov = ProvTable()
     written: dict[str, dict] = {}
 
@@ -144,6 +147,13 @@ def emit(forever, classic, srcs, prof, phases, build, meta) -> dict:
     record("Sources.lua", src_body, n_sources)
     record("Proficiency.lua", f"ns.Data.Proficiency = {_val(prof)}\n", len(prof))
     record("Phases.lua", f"ns.Data.Phases = {_val(phases)}\n", len(phases))
+    wrecs = {}
+    for pid, rec in weights.items():
+        rec = dict(rec)
+        rec["prov"] = prov.ref(rec["prov"])
+        wrecs[pid] = rec
+    record("StatWeights.lua", f"ns.Data.StatWeights = {_val(wrecs)}\n", len(wrecs))
+    record("StatScales.lua", f"ns.Data.StatScales = {_val(scales)}\n", len(scales))
     record("Provenance.lua", f"ns.Data.Prov = {_val(prov.rows)}\n", len(prov.rows))
 
     manifest = {

@@ -1,0 +1,38 @@
+## Interface: 16001
+## Title: ForeverCompanion
+## Notes: Character progression advisor: what to equip, farm, craft and do next.
+## Author: OpenBae404
+## Version: 0.1.0
+## IconTexture: Interface\Icons\INV_Misc_Book_09
+## SavedVariables: ForeverCompanionDB
+## SavedVariablesPerCharacter: ForeverCompanionCharDB
+## AddonCompartmentFunc: ForeverCompanion_OnCompartmentClick
+## X-License: GPL-3.0
+## X-Credits: Data from foreverdb.net, everloot.app and gBlaku/wow-forever-kb
+
+Core\Init.lua
+Core\Util.lua
+Core\Restrictions.lua
+Locale\enUS.lua
+Locale\deDE.lua
+
+Data\Provenance.lua
+Data\Manifest.lua
+Data\Phases.lua
+Data\Proficiency.lua
+Data\StatScales.lua
+Data\StatWeights.lua
+Data\Items.lua
+Data\ItemsClassic.lua
+Data\Sources.lua
+Data\ItemSources.lua
+
+Modules\Role.lua
+Modules\Scanner.lua
+Modules\Gear.lua
+
+UI\Window.lua
+UI\Dashboard.lua
+UI\BiS.lua
+
+Core\Commands.lua

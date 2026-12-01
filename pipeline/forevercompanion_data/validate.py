@@ -78,3 +78,34 @@ def assert_valid(*args) -> None:
         head = "\n  ".join(errors[:25])
         more = f"\n  ... and {len(errors) - 25} more" if len(errors) > 25 else ""
         raise ValidationError(f"{len(errors)} validation error(s):\n  {head}{more}")
+
+
+def validate_weights(weights: dict, scales: dict) -> list[str]:
+    """A weight profile is either fully sourced, or declared UNAVAILABLE with no factors."""
+    errors: list[str] = []
+    if not scales:
+        errors.append("no stat scales: an ordering cannot be turned into a score")
+    for pid, rec in weights.items():
+        _check_envelope(f"weights {pid}", rec, errors)
+        conf = rec.get("prov", {}).get("confidence")
+        factors = rec.get("factors") or {}
+        if conf == "UNAVAILABLE":
+            if factors:
+                errors.append(f"weights {pid}: UNAVAILABLE profile must carry no factors")
+            continue
+        if not factors:
+            errors.append(f"weights {pid}: no factors but confidence is {conf}")
+        if rec.get("prov", {}).get("source_url") in (None, "", "none"):
+            errors.append(f"weights {pid}: scored profile without a source URL")
+        if not rec.get("caveat"):
+            errors.append(f"weights {pid}: no source caveat recorded")
+        unknown = [s for s in factors if not any(s in row for row in scales.values())]
+        if unknown:
+            errors.append(f"weights {pid}: no measured scale for {unknown}")
+    return errors
+
+
+def assert_weights_valid(weights: dict, scales: dict) -> None:
+    errors = validate_weights(weights, scales)
+    if errors:
+        raise ValidationError("\n  ".join(["weight validation failed:"] + errors))

@@ -19,7 +19,7 @@
 
 | # | Question | Blocking |
 |---|---|---|
-| U1 | Create a **ForeverDB API key** (free tier, Battle.net login, approval). Needed for spells, talents, professions, consumables, guides, and the patch-change detector. Free tier obliges a visible credit link in the UI — fine, already planned. | Phase 2 class/consumable data; Phase 3 talents. Phase 2 gear MVP is **not** blocked. |
+| U1 | **Accepted 2026-12-01: the user will create the free key.** Set `FOREVERDB_API_KEY` in the environment when it arrives. Create a **ForeverDB API key** (free tier, Battle.net login, approval). Needed for spells, talents, professions, consumables, guides, and the patch-change detector. Free tier obliges a visible credit link in the UI — fine, already planned. | Phase 2 class/consumable data; Phase 3 talents. Phase 2 gear MVP is **not** blocked. |
 | U2 | Public release intent. If ForeverCompanion is to be published, `gblaku-kb` needs an explicit licence from its author, and the Everloot attribution/share-alike terms must be honoured in the release artifact. If it stays private, neither is urgent. | Release only |
 | U3 | Confirm GPL-3.0 (D7) is acceptable. | Release only |
 
@@ -31,7 +31,11 @@ combat-log-derived.
 ## Phase 1 — Architecture and contracts · **DONE 2026-12-01**
 Repository structure, data contracts, provenance envelope, confidence vocabulary, backlog below.
 
-## Phase 2 — Functional MVP
+## Phase 2 — Functional MVP · **in progress**
+Done offline: P2-1 … P2-8 below are implemented and verified by `tools/check.sh`
+(40 pipeline tests, 82 engine assertions against the real dataset, addon static check, Lua
+syntax gate). **Nothing is verified in game yet** — that is the blocking item.
+
 Acceptance: *on a live Horde Druid, `/fc` opens, shows the real character, and names the three
 highest-value obtainable upgrades per role with a correct source for each.*
 

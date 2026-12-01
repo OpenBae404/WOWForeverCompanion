@@ -51,14 +51,21 @@ def test_emit_is_deterministic_and_parses(tmp_path, monkeypatch):
     prof = {"Druid": {"weapons": ["Staff"], "armor": {"Leather": 1}}}
     phases = [{"id": "pre-raid", "name": "Launch", "opens": "2026-11-04"}]
 
-    first = {}
-    for path in (tmp_path,):
-        emit_lua.emit(forever, classic, srcs, prof, phases, BUILD, {"counts": {}})
-        for f in sorted(path.glob("*.lua")):
-            if f.name != "Manifest.lua":   # holds a generation timestamp
-                first[f.name] = f.read_text()
+    weights = {"druid-restoration": {"role": "restoration", "label": "Resto", "classID": 11,
+                                     "scope": "dungeon", "method": "rank-factor",
+                                     "factors": {"healing": 1.0}, "notes": ["n"],
+                                     "caveat": "provisional", "prov": dict(PROV)}}
+    scales = {20: {"healing": 10.0}}
+    args = (forever, classic, srcs, prof, phases, BUILD, {"counts": {}}, weights, scales)
 
-    emit_lua.emit(forever, classic, srcs, prof, phases, BUILD, {"counts": {}})
+    emit_lua.emit(*args)
+    first = {
+        f.name: f.read_text()
+        for f in sorted(tmp_path.glob("*.lua"))
+        if f.name != "Manifest.lua"   # holds a generation timestamp
+    }
+
+    emit_lua.emit(*args)
     for name, text in first.items():
         assert (tmp_path / name).read_text() == text, f"{name} is not byte-stable"
 

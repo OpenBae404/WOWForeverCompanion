@@ -1,0 +1,108 @@
+{
+  "_comment": [
+    "Hand-curated stat PRIORITIES quoted from a cited source. These are orderings, not weights.",
+    "The pipeline turns an ordering into comparable weights using the method documented in",
+    "THEORYCRAFTING.md: a disclosed rank factor divided by the stat's observed magnitude on",
+    "comparable items. No magnitude here is invented; the rank factor is declared and editable.",
+    "Never add an entry without source_url, retrieved, client_build and scope."
+  ],
+  "method": "rank-factor / observed-stat-scale",
+  "rankFactors": [1.0, 0.8, 0.65, 0.5, 0.4, 0.3, 0.22],
+  "profiles": [
+    {
+      "id": "druid-balance",
+      "classID": 11,
+      "role": "balance",
+      "label": "Balance (ranged DPS)",
+      "priority": ["hit", "spell_power", "crit", "intellect", "spirit"],
+      "scope": "PvE dungeon, levels ~20-30 (the guide's own framing)",
+      "confidence": "COMMUNITY_ESTIMATE",
+      "source": "foreverdb",
+      "source_url": "https://foreverdb.net/class/Druid/pve",
+      "retrieved": "2026-12-01",
+      "client_build": "1.60.1.71139",
+      "notes": [
+        "Hit is placed first because a miss wastes a whole Starfire against bosses above your level; the guide notes hit is rare on gear at this level and Nature's Reach covers part of it.",
+        "Starfire's spell power coefficient is 1.0.",
+        "Crit gains value with Nature's Majesty, and with Nature's Grace from level 30."
+      ],
+      "source_caveat": "ForeverDB labels its own gear rankings and rotation advice as speculation, provisional at launch."
+    },
+    {
+      "id": "druid-feral-tank",
+      "classID": 11,
+      "role": "feral-tank",
+      "label": "Feral (bear tank)",
+      "priority": ["stamina", "armor", "agility", "defense", "strength", "hit", "dodge"],
+      "scope": "PvE dungeon tanking, levels ~20-30 (the guide's own framing)",
+      "confidence": "COMMUNITY_ESTIMATE",
+      "source": "foreverdb",
+      "source_url": "https://foreverdb.net/class/Druid/pve",
+      "retrieved": "2026-12-01",
+      "client_build": "1.60.1.71139",
+      "notes": [
+        "Bear Form raises the armor from your items by 180%, so item armor is worth more in form than on the tooltip. Forever-specific multiplier, applied by the gear engine in bear scoring.",
+        "Defense counts twice: it reduces hits, and Thick Hide adds base armor per point of defense skill above five times your level.",
+        "Agility helps both forms."
+      ],
+      "source_caveat": "ForeverDB labels its own gear rankings and rotation advice as speculation, provisional at launch."
+    },
+    {
+      "id": "druid-restoration",
+      "classID": 11,
+      "role": "restoration",
+      "label": "Restoration (healer)",
+      "priority": ["healing", "spirit", "intellect", "mp5", "crit", "stamina"],
+      "scope": "PvE dungeon healing, levels ~20-30 (the guide's own framing)",
+      "confidence": "COMMUNITY_ESTIMATE",
+      "source": "foreverdb",
+      "source_url": "https://foreverdb.net/class/Druid/pve",
+      "retrieved": "2026-12-01",
+      "client_build": "1.60.1.71139",
+      "notes": [
+        "Healing Touch rank 4 has a healing coefficient of 0.857.",
+        "Mana is what runs out first, so Spirit, Intellect and mp5 follow healing power.",
+        "Reflection keeps 17% of mana regeneration while casting at level 20, 50% at level 30.",
+        "Crit matters now that Rejuvenation can crit."
+      ],
+      "source_caveat": "ForeverDB labels its own gear rankings and rotation advice as speculation, provisional at launch."
+    },
+    {
+      "id": "druid-feral-dps",
+      "classID": 11,
+      "role": "feral-dps",
+      "label": "Feral (cat DPS)",
+      "priority": [],
+      "scope": "PvE melee DPS",
+      "confidence": "UNAVAILABLE",
+      "source": "none",
+      "source_url": "https://foreverdb.net/class/Druid/pve",
+      "retrieved": "2026-12-01",
+      "client_build": "1.60.1.71139",
+      "notes": [
+        "No separate cat-DPS ordering has been sourced. The Feral Combat guide gives one ordering and it is tank-leaning, so it is recorded as feral-tank only.",
+        "The one Forever-specific mechanic the guide states for cat: Agility adds straight to attack power in Cat Form. That is a note, not a weight.",
+        "The gear engine must report this profile as UNAVAILABLE rather than reuse the tank ordering."
+      ],
+      "source_caveat": "Nothing sourced yet. Do not fill this in without a citation."
+    },
+    {
+      "id": "druid-restoration-raid",
+      "classID": 11,
+      "role": "restoration-raid",
+      "label": "Restoration (raid healer)",
+      "priority": [],
+      "scope": "Raid healing, level 60",
+      "confidence": "UNAVAILABLE",
+      "source": "none",
+      "source_url": "",
+      "retrieved": "2026-12-01",
+      "client_build": "1.60.1.71139",
+      "notes": [
+        "Raids open 2026-12-09, after this research. No raid-scoped ordering exists to quote.",
+        "The dungeon-healing ordering is NOT reused here: raid healing shifts the mana-vs-throughput balance and the guide does not say how."
+      ],
+      "source_caveat": "Nothing sourced yet."
+    }
+  ]
+}
