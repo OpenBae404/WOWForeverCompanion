@@ -71,7 +71,8 @@ current-content correctness; multi-specialisation support. **Not met yet.** Prog
 | D8 | Crafting recipe and material availability | **not started** — needs the profession dataset |
 | D9 | PvP rank requirements | **not started** |
 | D10 | Stat weights cross-checked against a second source | **not started** — compare our level 60 ranking against ForeverDB's own BiS picks per slot |
-| D11 | Automatic talent recognition by verified node id | **awaiting your dumps** — `/fc talents dump <label>` shipped in the diag1 build; layouts accumulate and never overwrite |
+| D11 | Automatic talent recognition by verified node id | **done for Druid** — all 52 nodes mapped from a live dump; locale-independent; Feral cat/bear from published keystones at community confidence |
+| D16 | A Feral dump, to verify the cat/bear split | **awaiting one dump while you are in a Feral spec** |
 | D12 | Equipped items that cannot be read | **not started** — needs `C_Item.RequestLoadItemDataByID` warming |
 | U1 | Two-column layout, model and score left, actions right | **not started** — the biggest remaining UI gap |
 | U2 | "BiS owned" progress with a segmented bar | **not started** |

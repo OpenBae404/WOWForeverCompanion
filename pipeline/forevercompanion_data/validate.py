@@ -204,3 +204,42 @@ def validate_recipes(recipes: dict, items: dict) -> list[str]:
                 errors.append(
                     f"{where}: {field} is set, but no source for it has been ingested")
     return errors
+
+
+def validate_talents(talents: dict, keystones: dict) -> list[str]:
+    """The talent tree must match what the live dump actually showed."""
+    errors: list[str] = []
+    if not talents:
+        errors.append("no talent data")
+    for class_id, entry in talents.items():
+        where = f"talents for class {class_id}"
+        _check_envelope(where, entry, errors)
+        nodes = entry["nodes"]
+        if not nodes:
+            errors.append(f"{where}: no nodes")
+        by_spec: dict[str, int] = {}
+        for node_id, node in nodes.items():
+            if node["spec"] not in entry["specs"]:
+                errors.append(f"{where}: node {node_id} has spec {node['spec']!r}")
+            if not node["name"]:
+                errors.append(f"{where}: node {node_id} has no English name")
+            if not node["spellID"]:
+                errors.append(f"{where}: node {node_id} has no spell id")
+            if not 1 <= node["tier"] <= 7:
+                errors.append(f"{where}: node {node_id} tier {node['tier']} is outside 1-7")
+            by_spec[node["spec"]] = by_spec.get(node["spec"], 0) + 1
+        # The live dump showed exactly these sizes, and they match the published tree sizes.
+        if class_id == 11 and by_spec != {"balance": 16, "feral": 20, "restoration": 16}:
+            errors.append(
+                f"{where}: spec sizes {by_spec} do not match the observed 16/20/16")
+        if len(entry["bySpell"]) != len(nodes):
+            errors.append(f"{where}: spell ids are not unique across nodes")
+
+    names = {node["name"] for entry in talents.values() for node in entry["nodes"].values()}
+    for role, keystone in keystones.items():
+        for name in keystone["names"]:
+            if name not in names:
+                errors.append(f"keystone {role}: {name!r} is not a talent in the tree")
+        if not keystone.get("source_url", "").startswith("http"):
+            errors.append(f"keystone {role}: no source URL")
+    return errors

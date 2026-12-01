@@ -1,0 +1,642 @@
+{
+  "_comment": [
+    "Druid talent tree for WoW Forever, read from a live client dump (/fc talents dump).",
+    "",
+    "Forever puts ALL THREE specs in ONE Traits tree. The dump showed 1 tree, 52 nodes and a",
+    "51-point currency, not three trees — so role inference can never key on a tree name, and",
+    "tree names are localised anyway. Node id and spell id are the stable identifiers.",
+    "",
+    "Spec grouping is read from the node's own x position: the 52 nodes fall into three bands",
+    "of 16 / 20 / 16, which matches the published tree sizes exactly (Balance 16, Feral 20,",
+    "Restoration 16). English names come from foreverdb.net/class/Druid/talents; each one was",
+    "matched to a node through the German name the live client returned, which is recorded",
+    "beside it so the pairing stays checkable.",
+    "",
+    "VERIFIED FOR DRUID ONLY. One dump, one class, one spec group. No other class has been",
+    "observed and none is guessed at."
+  ],
+  "source": {
+    "method": "live client dump via /fc talents dump",
+    "clientBuild": "71139",
+    "interface": 16001,
+    "locale": "deDE",
+    "collected": "2026-12-01",
+    "englishNames": "https://foreverdb.net/class/Druid/talents",
+    "englishNamesRetrieved": "2026-12-01",
+    "confidence": "VERIFIED"
+  },
+  "classes": {
+    "11": {
+      "class": "Druid",
+      "treeID": 1089,
+      "configType": 4,
+      "traitCurrencyID": 3820,
+      "maxPoints": 51,
+      "specs": [
+        "balance",
+        "feral",
+        "restoration"
+      ],
+      "nodes": [
+        {
+          "nodeID": 104923,
+          "spellID": 16814,
+          "spec": "balance",
+          "tier": 1,
+          "maxRanks": 5,
+          "name": "Starlight Wrath",
+          "observedName": {
+            "deDE": "Zorn des Sternenlichts"
+          }
+        },
+        {
+          "nodeID": 104924,
+          "spellID": 1223081,
+          "spec": "balance",
+          "tier": 1,
+          "maxRanks": 5,
+          "name": "Genesis",
+          "observedName": {
+            "deDE": "Genesis"
+          }
+        },
+        {
+          "nodeID": 104925,
+          "spellID": 16845,
+          "spec": "balance",
+          "tier": 2,
+          "maxRanks": 3,
+          "name": "Moonglow",
+          "observedName": {
+            "deDE": "Mondschein"
+          }
+        },
+        {
+          "nodeID": 104931,
+          "spellID": 16821,
+          "spec": "balance",
+          "tier": 2,
+          "maxRanks": 2,
+          "name": "Moon and Stars",
+          "observedName": {
+            "deDE": "Mond und Sterne"
+          }
+        },
+        {
+          "nodeID": 104927,
+          "spellID": 1223082,
+          "spec": "balance",
+          "tier": 2,
+          "maxRanks": 2,
+          "name": "Nature's Majesty",
+          "observedName": {
+            "deDE": "Erhabenheit der Natur"
+          }
+        },
+        {
+          "nodeID": 104929,
+          "spellID": 16819,
+          "spec": "balance",
+          "tier": 2,
+          "maxRanks": 2,
+          "name": "Nature's Reach",
+          "observedName": {
+            "deDE": "Reichweite der Natur"
+          }
+        },
+        {
+          "nodeID": 104926,
+          "spellID": 16918,
+          "spec": "balance",
+          "tier": 3,
+          "maxRanks": 3,
+          "name": "Improved Entangling Roots",
+          "observedName": {
+            "deDE": "Verbesserte Wucherwurzeln"
+          }
+        },
+        {
+          "nodeID": 104928,
+          "spellID": 1223083,
+          "spec": "balance",
+          "tier": 3,
+          "maxRanks": 1,
+          "name": "Nature's Splendor",
+          "observedName": {
+            "deDE": "Pracht der Natur"
+          }
+        },
+        {
+          "nodeID": 104930,
+          "spellID": 5570,
+          "spec": "balance",
+          "tier": 4,
+          "maxRanks": 1,
+          "name": "Insect Swarm",
+          "observedName": {
+            "deDE": "Insektenschwarm"
+          }
+        },
+        {
+          "nodeID": 104932,
+          "spellID": 16909,
+          "spec": "balance",
+          "tier": 4,
+          "maxRanks": 5,
+          "name": "Vengeance",
+          "observedName": {
+            "deDE": "Rache"
+          }
+        },
+        {
+          "nodeID": 104933,
+          "spellID": 16850,
+          "spec": "balance",
+          "tier": 4,
+          "maxRanks": 2,
+          "name": "Improved Starfire",
+          "observedName": {
+            "deDE": "Verbessertes Sternenfeuer"
+          }
+        },
+        {
+          "nodeID": 110844,
+          "spellID": 17245,
+          "spec": "balance",
+          "tier": 5,
+          "maxRanks": 2,
+          "name": "Overgrowth",
+          "observedName": {
+            "deDE": "Wildes Wachstum"
+          }
+        },
+        {
+          "nodeID": 104934,
+          "spellID": 16880,
+          "spec": "balance",
+          "tier": 5,
+          "maxRanks": 1,
+          "name": "Nature's Grace",
+          "observedName": {
+            "deDE": "Anmut der Natur"
+          }
+        },
+        {
+          "nodeID": 104935,
+          "spellID": 408248,
+          "spec": "balance",
+          "tier": 5,
+          "maxRanks": 3,
+          "name": "Eclipse",
+          "observedName": {
+            "deDE": "Finsternis"
+          }
+        },
+        {
+          "nodeID": 104936,
+          "spellID": 408258,
+          "spec": "balance",
+          "tier": 6,
+          "maxRanks": 5,
+          "name": "Dreamstate",
+          "observedName": {
+            "deDE": "Traumzustand"
+          }
+        },
+        {
+          "nodeID": 104937,
+          "spellID": 24858,
+          "spec": "balance",
+          "tier": 7,
+          "maxRanks": 1,
+          "name": "Moonkin Form",
+          "observedName": {
+            "deDE": "Moonkingestalt"
+          }
+        },
+        {
+          "nodeID": 104938,
+          "spellID": 16934,
+          "spec": "feral",
+          "tier": 1,
+          "maxRanks": 5,
+          "name": "Ferocity",
+          "observedName": {
+            "deDE": "Wildheit"
+          }
+        },
+        {
+          "nodeID": 104939,
+          "spellID": 17056,
+          "spec": "feral",
+          "tier": 1,
+          "maxRanks": 5,
+          "name": "Furor",
+          "observedName": {
+            "deDE": "Ingrimm"
+          }
+        },
+        {
+          "nodeID": 104943,
+          "spellID": 17002,
+          "spec": "feral",
+          "tier": 2,
+          "maxRanks": 2,
+          "name": "Feral Swiftness",
+          "observedName": {
+            "deDE": "Schnelligkeit der Wildnis"
+          }
+        },
+        {
+          "nodeID": 104940,
+          "spellID": 16947,
+          "spec": "feral",
+          "tier": 2,
+          "maxRanks": 3,
+          "name": "Feral Instinct",
+          "observedName": {
+            "deDE": "Instinkt der Wildnis"
+          }
+        },
+        {
+          "nodeID": 104941,
+          "spellID": 16940,
+          "spec": "feral",
+          "tier": 2,
+          "maxRanks": 2,
+          "name": "Brutal Impact",
+          "observedName": {
+            "deDE": "Brutaler Hieb"
+          }
+        },
+        {
+          "nodeID": 104942,
+          "spellID": 16929,
+          "spec": "feral",
+          "tier": 2,
+          "maxRanks": 3,
+          "name": "Thick Hide",
+          "observedName": {
+            "deDE": "Dickes Fell"
+          }
+        },
+        {
+          "nodeID": 104945,
+          "spellID": 16966,
+          "spec": "feral",
+          "tier": 3,
+          "maxRanks": 3,
+          "name": "Shredding Attacks",
+          "observedName": {
+            "deDE": "Schreddernde Angriffe"
+          }
+        },
+        {
+          "nodeID": 104948,
+          "spellID": 16998,
+          "spec": "feral",
+          "tier": 3,
+          "maxRanks": 2,
+          "name": "Savage Fury",
+          "observedName": {
+            "deDE": "Ungezähmte Wut"
+          }
+        },
+        {
+          "nodeID": 104944,
+          "spellID": 1238122,
+          "spec": "feral",
+          "tier": 3,
+          "maxRanks": 1,
+          "name": "Feral Charge",
+          "observedName": {
+            "deDE": "Wilde Attacke"
+          }
+        },
+        {
+          "nodeID": 104946,
+          "spellID": 16942,
+          "spec": "feral",
+          "tier": 3,
+          "maxRanks": 2,
+          "name": "Sharpened Claws",
+          "observedName": {
+            "deDE": "Geschärfte Klauen"
+          }
+        },
+        {
+          "nodeID": 104952,
+          "spellID": 16972,
+          "spec": "feral",
+          "tier": 4,
+          "maxRanks": 3,
+          "name": "Predatory Strikes",
+          "observedName": {
+            "deDE": "Raubtierschläge"
+          }
+        },
+        {
+          "nodeID": 104949,
+          "spellID": 1328617,
+          "spec": "feral",
+          "tier": 4,
+          "maxRanks": 1,
+          "name": "Lacerate",
+          "observedName": {
+            "deDE": "Aufschlitzen"
+          }
+        },
+        {
+          "nodeID": 104951,
+          "spellID": 1328613,
+          "spec": "feral",
+          "tier": 4,
+          "maxRanks": 1,
+          "name": "Predatory Discipline",
+          "observedName": {
+            "deDE": "Disziplin des Raubtiers"
+          }
+        },
+        {
+          "nodeID": 104947,
+          "spellID": 16958,
+          "spec": "feral",
+          "tier": 4,
+          "maxRanks": 2,
+          "name": "Blood Frenzy",
+          "observedName": {
+            "deDE": "Blutraserei"
+          }
+        },
+        {
+          "nodeID": 104955,
+          "spellID": 17007,
+          "spec": "feral",
+          "tier": 5,
+          "maxRanks": 1,
+          "name": "Leader of the Pack",
+          "observedName": {
+            "deDE": "Rudelführer"
+          }
+        },
+        {
+          "nodeID": 104950,
+          "spellID": 1223242,
+          "spec": "feral",
+          "tier": 5,
+          "maxRanks": 2,
+          "name": "Natural Instinct",
+          "observedName": {
+            "deDE": "Instinkt der Natur"
+          }
+        },
+        {
+          "nodeID": 104953,
+          "spellID": 1223246,
+          "spec": "feral",
+          "tier": 6,
+          "maxRanks": 5,
+          "name": "Rend and Tear",
+          "observedName": {
+            "deDE": "Beißen und Reißen"
+          }
+        },
+        {
+          "nodeID": 104954,
+          "spellID": 417051,
+          "spec": "feral",
+          "tier": 6,
+          "maxRanks": 5,
+          "name": "Natural Reaction",
+          "observedName": {
+            "deDE": "Natürliche Reaktion"
+          }
+        },
+        {
+          "nodeID": 104956,
+          "spellID": 407995,
+          "spec": "feral",
+          "tier": 7,
+          "maxRanks": 1,
+          "name": "Primal Bite",
+          "observedName": {
+            "deDE": "Urtümlicher Biss"
+          }
+        },
+        {
+          "nodeID": 113563,
+          "spellID": 1322605,
+          "spec": "feral",
+          "tier": 7,
+          "maxRanks": 1,
+          "name": "Shifting Power",
+          "observedName": {
+            "deDE": "Machtverschiebung"
+          }
+        },
+        {
+          "nodeID": 104957,
+          "spellID": 17063,
+          "spec": "restoration",
+          "tier": 1,
+          "maxRanks": 5,
+          "name": "Nature's Focus",
+          "observedName": {
+            "deDE": "Naturfokus"
+          }
+        },
+        {
+          "nodeID": 104958,
+          "spellID": 17003,
+          "spec": "restoration",
+          "tier": 1,
+          "maxRanks": 5,
+          "name": "Heart of the Wild",
+          "observedName": {
+            "deDE": "Herz der Wildnis"
+          }
+        },
+        {
+          "nodeID": 104922,
+          "spellID": 17069,
+          "spec": "restoration",
+          "tier": 2,
+          "maxRanks": 5,
+          "name": "Naturalist",
+          "observedName": {
+            "deDE": "Naturalist"
+          }
+        },
+        {
+          "nodeID": 104920,
+          "spellID": 17106,
+          "spec": "restoration",
+          "tier": 2,
+          "maxRanks": 3,
+          "name": "Reflection",
+          "observedName": {
+            "deDE": "Reflexion"
+          }
+        },
+        {
+          "nodeID": 104919,
+          "spellID": 16833,
+          "spec": "restoration",
+          "tier": 2,
+          "maxRanks": 3,
+          "name": "Natural Shapeshifter",
+          "observedName": {
+            "deDE": "Schnellwandlung"
+          }
+        },
+        {
+          "nodeID": 104917,
+          "spellID": 17118,
+          "spec": "restoration",
+          "tier": 3,
+          "maxRanks": 3,
+          "name": "Subtlety",
+          "observedName": {
+            "deDE": "Feingefühl"
+          }
+        },
+        {
+          "nodeID": 104916,
+          "spellID": 17104,
+          "spec": "restoration",
+          "tier": 3,
+          "maxRanks": 5,
+          "name": "Gift of Nature",
+          "observedName": {
+            "deDE": "Geschenk der Natur"
+          }
+        },
+        {
+          "nodeID": 104918,
+          "spellID": 1328621,
+          "spec": "restoration",
+          "tier": 3,
+          "maxRanks": 1,
+          "name": "Bloom",
+          "observedName": {
+            "deDE": "Blüte"
+          }
+        },
+        {
+          "nodeID": 104915,
+          "spellID": 24968,
+          "spec": "restoration",
+          "tier": 4,
+          "maxRanks": 5,
+          "name": "Tranquil Spirit",
+          "observedName": {
+            "deDE": "Gelassener Geist"
+          }
+        },
+        {
+          "nodeID": 104914,
+          "spellID": 17111,
+          "spec": "restoration",
+          "tier": 4,
+          "maxRanks": 3,
+          "name": "Improved Rejuvenation",
+          "observedName": {
+            "deDE": "Verbesserte Verjüngung"
+          }
+        },
+        {
+          "nodeID": 104912,
+          "spellID": 18562,
+          "spec": "restoration",
+          "tier": 4,
+          "maxRanks": 1,
+          "name": "Swiftmend",
+          "observedName": {
+            "deDE": "Rasche Heilung"
+          }
+        },
+        {
+          "nodeID": 104921,
+          "spellID": 17116,
+          "spec": "restoration",
+          "tier": 5,
+          "maxRanks": 1,
+          "name": "Nature's Swiftness",
+          "observedName": {
+            "deDE": "Schnelligkeit der Natur"
+          }
+        },
+        {
+          "nodeID": 104911,
+          "spellID": 1309631,
+          "spec": "restoration",
+          "tier": 5,
+          "maxRanks": 3,
+          "name": "Living Spirit",
+          "observedName": {
+            "deDE": "Geist des Lebens"
+          }
+        },
+        {
+          "nodeID": 104909,
+          "spellID": 17123,
+          "spec": "restoration",
+          "tier": 5,
+          "maxRanks": 2,
+          "name": "Improved Tranquility",
+          "observedName": {
+            "deDE": "Verbesserte Gelassenheit"
+          }
+        },
+        {
+          "nodeID": 104913,
+          "spellID": 17074,
+          "spec": "restoration",
+          "tier": 6,
+          "maxRanks": 5,
+          "name": "Improved Regrowth",
+          "observedName": {
+            "deDE": "Verbessertes Nachwachsen"
+          }
+        },
+        {
+          "nodeID": 104910,
+          "spellID": 408120,
+          "spec": "restoration",
+          "tier": 7,
+          "maxRanks": 1,
+          "name": "Wild Growth",
+          "observedName": {
+            "deDE": "Wildwuchs"
+          }
+        }
+      ]
+    }
+  },
+  "roleKeystones": {
+    "_comment": [
+      "Feral covers bear and cat and the client offers no way to tell them apart, so these",
+      "come from the PUBLISHED builds, not from an observed dump: a Feral layout has never",
+      "been dumped. Confidence is COMMUNITY_ESTIMATE until one is.",
+      "Source: https://foreverdb.net/class/Druid/builds, retrieved 2026-12-01, build 1.60.1.71139."
+    ],
+    "confidence": "COMMUNITY_ESTIMATE",
+    "source_url": "https://foreverdb.net/class/Druid/builds",
+    "retrieved": "2026-12-01",
+    "feral-dps": {
+      "names": [
+        "Shifting Power",
+        "Predatory Discipline"
+      ],
+      "note": "Both appear in the published cat build and in neither bear build."
+    },
+    "feral-tank": {
+      "names": [
+        "Natural Reaction",
+        "Lacerate",
+        "Feral Charge"
+      ],
+      "note": "All three appear in the published bear build; the cat build takes none."
+    }
+  }
+}

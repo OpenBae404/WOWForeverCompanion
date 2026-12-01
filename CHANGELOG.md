@@ -133,6 +133,26 @@ Blizzard policy text could not be retrieved without logging in.
 
 ## [Unreleased] — working toward v0.2.0
 
+### Added (round 7 — talent recognition)
+- **The Druid talent tree, read from a live client.** Forever puts all three specs in **one**
+  Traits tree (id `1089`, 52 nodes, 51-point currency `3820`, config type 4), not three. Spec
+  grouping comes from each node's own x position: 16 Balance / 20 Feral / 16 Restoration,
+  an exact match for the published tree sizes. All 52 nodes carry node id, spell id, tier,
+  max ranks and an English name, matched through the German name the client returned.
+- `Modules/Talents.lua`: locale-independent recognition. `Spent` measures points per spec from
+  `C_Traits`, counting points on unmapped nodes separately so a partial map is visible rather
+  than skewing the result. `Describe` reports the spec it **measures**, and `LabelMatches`
+  flags a dump whose operator label disagrees with its data — which the first real dump did.
+- `Role.Infer` now measures the allocation first and falls back to tree names only when it
+  cannot. Tree names are localised, which is the F012 trap.
+- Sanitised regression fixture from the real dump, replayed by `test_talents.lua`.
+
+### Known from the live dump
+- The dump labelled `feral-cat` is a **Restoration** build (40 Resto / 11 Balance / 0 Feral).
+  Forever has dual spec, so a dump captures the active spec group only.
+- Feral cat versus bear is implemented from **published builds**, at `COMMUNITY_ESTIMATE`, and
+  returns `UNAVAILABLE` rather than guessing when neither keystone set is present.
+
 ### Added (round 6)
 - **Crafting advisor (Workstream C).** 2,310 recipes ingested — 592 Leatherworking, 471
   Tailoring, 506 Blacksmithing, 272 Engineering, 196 Alchemy, 132 Cooking, 82 Enchanting,

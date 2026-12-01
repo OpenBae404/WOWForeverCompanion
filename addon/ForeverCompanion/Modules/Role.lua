@@ -75,6 +75,24 @@ function R.Infer(char)
     local pinned = ns.db and ns.db.settings and ns.db.settings.pinnedRole
     if pinned then return pinned, "pinned by you" end
 
+    -- Preferred path: measure the allocation node by node. Forever keeps all three specs in
+    -- one tree and tree names are localised, so names are the last resort, not the first.
+    local configID = ns.Talents and char and char.traits and char.traits.configID
+    if ns.Talents and char and char.classID and configID then
+        local describe = ns.Talents.Describe(char.classID, configID)
+        if describe and describe.role then
+            local choice = ns.db and ns.db.settings and ns.db.settings.roleChoice
+            if describe.spec == "feral" and describe.roleConfidence == "UNAVAILABLE" then
+                if choice and (choice == "feral-dps" or choice == "feral-tank") then
+                    return choice, "Feral, side chosen by you"
+                end
+                return "feral-tank", describe.roleReason
+                    or "Feral, cat and bear cannot be told apart"
+            end
+            return describe.role, describe.roleReason
+        end
+    end
+
     local trees = char and char.traits and char.traits.trees
     if not trees or #trees == 0 then return nil, "talents not scanned yet" end
 

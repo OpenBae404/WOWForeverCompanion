@@ -151,7 +151,9 @@ function S.Scan()
     if profPartial then partial.professions = profPartial end
 
     local trees, treeError = ns.Role.ReadTrees()
-    char.traits = { trees = trees }
+    local configID = type(C_ClassTalents) == "table" and C_ClassTalents.GetActiveConfigID
+        and select(2, pcall(C_ClassTalents.GetActiveConfigID)) or nil
+    char.traits = { trees = trees, configID = configID }
     if not trees then partial.traits = treeError or true end
 
     local reps, repPartial = readReputations()

@@ -157,3 +157,60 @@ def gaps(spec: dict) -> list[dict]:
         }
         for gap in spec["gaps"]
     ]
+
+
+TALENTS = Path(__file__).resolve().parent.parent / "data" / "talents.json"
+
+
+def talents() -> dict:
+    """The verified talent tree, keyed by class id, ready to emit.
+
+    Read from a live client dump, not guessed. Forever puts all three Druid specs in ONE
+    Traits tree, so a role can never be inferred from a tree name — node id and spell id are
+    the stable identifiers, and the spec grouping comes from the node's own x position.
+    """
+    spec = json.loads(TALENTS.read_text())
+    out = {}
+    for class_id, entry in spec["classes"].items():
+        nodes = {}
+        by_spell = {}
+        for node in entry["nodes"]:
+            nodes[node["nodeID"]] = {
+                "spellID": node["spellID"],
+                "spec": node["spec"],
+                "tier": node["tier"],
+                "maxRanks": node["maxRanks"],
+                "name": node["name"],
+            }
+            if node["spellID"]:
+                by_spell[node["spellID"]] = node["nodeID"]
+        out[int(class_id)] = {
+            "class": entry["class"],
+            "treeID": entry["treeID"],
+            "configType": entry["configType"],
+            "maxPoints": entry["maxPoints"],
+            "specs": entry["specs"],
+            "nodes": nodes,
+            "bySpell": by_spell,
+            "prov": {
+                "source": spec["source"]["method"],
+                "source_url": spec["source"]["englishNames"],
+                "retrieved": spec["source"]["collected"],
+                "client_build": f"1.60.1.{spec['source']['clientBuild']}",
+                "phase": "pre-raid",
+                "confidence": spec["source"]["confidence"],
+                "licence": "talent structure read from the user's own client",
+            },
+        }
+    keystones = {}
+    for key, value in spec["roleKeystones"].items():
+        if key.startswith("_") or not isinstance(value, dict):
+            continue
+        keystones[key] = {
+            "names": value["names"],
+            "note": value["note"],
+            "confidence": spec["roleKeystones"]["confidence"],
+            "source_url": spec["roleKeystones"]["source_url"],
+            "retrieved": spec["roleKeystones"]["retrieved"],
+        }
+    return out, keystones

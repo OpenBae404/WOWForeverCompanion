@@ -43,6 +43,8 @@ def cmd_verify(args) -> int:
     errors = validate.validate(forever, classic, srcs, prof, build)
     errors += validate.validate_profiles(profiles, gaps, scales)
     errors += validate.validate_recipes(recipes, forever)
+    talents, keystones = statweights.talents()
+    errors += validate.validate_talents(talents, keystones)
     print(
         f"build {build}: {len(forever)} Forever items, {len(classic)} Classic-derived, "
         f"{sum(len(v) for v in srcs.values())} source rows over {len(srcs)} items, "
@@ -65,14 +67,19 @@ def cmd_build(args) -> int:
     profiles = statweights.profiles(spec)
     gaps = statweights.gaps(spec)
     scales = statweights.scales({**forever, **classic})
+    talents, keystones = statweights.talents()
     validate.assert_profiles_valid(profiles, gaps, scales)
+    talent_errors = validate.validate_talents(talents, keystones)
+    if talent_errors:
+        raise validate.ValidationError("\n  ".join(["talent validation failed:"]
+                                                   + talent_errors))
     recipe_errors = validate.validate_recipes(recipes, forever)
     if recipe_errors:
         raise validate.ValidationError("\n  ".join(["recipe validation failed:"]
                                                    + recipe_errors))
     manifest = emit_lua.emit(
         forever, classic, srcs, prof, normalize.PHASES, build, meta, profiles, gaps, scales,
-        recipes=recipes
+        recipes=recipes, talents=talents, keystones=keystones
     )
     for name, info in manifest["files"].items():
         print(f"  {name:20} {info['rows']:>7} rows  {info['bytes'] / 1024:>8.0f} KiB")

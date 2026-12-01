@@ -1,0 +1,1238 @@
+{
+ "_comment": [
+  "A real /fc talents dump from a live Forever client, sanitised for the repository.",
+  "Removed: nothing identifying was present — the dump carries no character name, no GUID",
+  "and no account id by design. The collection timestamp is replaced with the date alone.",
+  "",
+  "NOTE: the operator labelled this 'feral-cat', but the allocation is 0 Feral / 11 Balance",
+  "/ 40 Restoration — a Restoration build. The label is operator-supplied and the data",
+  "disagrees with it, which is exactly why Talents.Describe() reports the spec it measures",
+  "rather than trusting the label."
+ ],
+ "label": "feral-cat",
+ "configID": 7675390,
+ "configType": 4,
+ "classFile": "DRUID",
+ "classID": 11,
+ "level": 60,
+ "clientBuild": "71139",
+ "interface": 16001,
+ "locale": "deDE",
+ "collectedDate": "2026-12-01",
+ "treeIDs": [
+  1089
+ ],
+ "trees": [
+  {
+   "currency": [
+    {
+     "maxQuantity": 51,
+     "quantity": 0,
+     "spent": 51,
+     "traitCurrencyID": 3820
+    }
+   ],
+   "gates": 0,
+   "nodes": [
+    {
+     "activeEntry": {
+      "entryID": 129569,
+      "rank": 1
+     },
+     "activeRank": 1,
+     "entries": [
+      {
+       "definitionID": 134370,
+       "entryID": 129569,
+       "maxRanks": 2,
+       "spellID": 17123,
+       "spellName": "Verbesserte Gelassenheit",
+       "type": 1
+      }
+     ],
+     "maxRanks": 2,
+     "nodeID": 104909,
+     "posX": 10880,
+     "posY": 4530,
+     "ranksPurchased": 1,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129570,
+      "rank": 1
+     },
+     "activeRank": 1,
+     "entries": [
+      {
+       "definitionID": 134371,
+       "entryID": 129570,
+       "maxRanks": 1,
+       "spellID": 408120,
+       "spellName": "Wildwuchs",
+       "type": 1
+      }
+     ],
+     "maxRanks": 1,
+     "nodeID": 104910,
+     "posX": 9680,
+     "posY": 5730,
+     "ranksPurchased": 1,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129571,
+      "rank": 3
+     },
+     "activeRank": 3,
+     "entries": [
+      {
+       "definitionID": 134372,
+       "entryID": 129571,
+       "maxRanks": 3,
+       "spellID": 1309631,
+       "spellName": "Geist des Lebens",
+       "type": 1
+      }
+     ],
+     "maxRanks": 3,
+     "nodeID": 104911,
+     "posX": 9680,
+     "posY": 4530,
+     "ranksPurchased": 3,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129572,
+      "rank": 1
+     },
+     "activeRank": 1,
+     "entries": [
+      {
+       "definitionID": 134373,
+       "entryID": 129572,
+       "maxRanks": 1,
+       "spellID": 18562,
+       "spellName": "Rasche Heilung",
+       "type": 1
+      }
+     ],
+     "maxRanks": 1,
+     "nodeID": 104912,
+     "posX": 10880,
+     "posY": 3930,
+     "ranksPurchased": 1,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129573,
+      "rank": 5
+     },
+     "activeRank": 5,
+     "entries": [
+      {
+       "definitionID": 134374,
+       "entryID": 129573,
+       "maxRanks": 5,
+       "spellID": 17074,
+       "spellName": "Verbessertes Nachwachsen",
+       "type": 1
+      }
+     ],
+     "maxRanks": 5,
+     "nodeID": 104913,
+     "posX": 10280,
+     "posY": 5130,
+     "ranksPurchased": 5,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129574,
+      "rank": 3
+     },
+     "activeRank": 3,
+     "entries": [
+      {
+       "definitionID": 134375,
+       "entryID": 129574,
+       "maxRanks": 3,
+       "spellID": 17111,
+       "spellName": "Verbesserte Verjüngung",
+       "type": 1
+      }
+     ],
+     "maxRanks": 3,
+     "nodeID": 104914,
+     "posX": 10280,
+     "posY": 3930,
+     "ranksPurchased": 3,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129575,
+      "rank": 1
+     },
+     "activeRank": 1,
+     "entries": [
+      {
+       "definitionID": 134376,
+       "entryID": 129575,
+       "maxRanks": 5,
+       "spellID": 24968,
+       "spellName": "Gelassener Geist",
+       "type": 1
+      }
+     ],
+     "maxRanks": 5,
+     "nodeID": 104915,
+     "posX": 9680,
+     "posY": 3930,
+     "ranksPurchased": 1,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129576,
+      "rank": 5
+     },
+     "activeRank": 5,
+     "entries": [
+      {
+       "definitionID": 134377,
+       "entryID": 129576,
+       "maxRanks": 5,
+       "spellID": 17104,
+       "spellName": "Geschenk der Natur",
+       "type": 1
+      }
+     ],
+     "maxRanks": 5,
+     "nodeID": 104916,
+     "posX": 10280,
+     "posY": 3330,
+     "ranksPurchased": 5,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129577,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134378,
+       "entryID": 129577,
+       "maxRanks": 3,
+       "spellID": 17118,
+       "spellName": "Feingefühl",
+       "type": 1
+      }
+     ],
+     "maxRanks": 3,
+     "nodeID": 104917,
+     "posX": 9680,
+     "posY": 3330,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129578,
+      "rank": 1
+     },
+     "activeRank": 1,
+     "entries": [
+      {
+       "definitionID": 134379,
+       "entryID": 129578,
+       "maxRanks": 1,
+       "spellID": 1328621,
+       "spellName": "Blüte",
+       "type": 1
+      }
+     ],
+     "maxRanks": 1,
+     "nodeID": 104918,
+     "posX": 10880,
+     "posY": 3330,
+     "ranksPurchased": 1,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129579,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134380,
+       "entryID": 129579,
+       "maxRanks": 3,
+       "spellID": 16833,
+       "spellName": "Schnellwandlung",
+       "type": 1
+      }
+     ],
+     "maxRanks": 3,
+     "nodeID": 104919,
+     "posX": 10280,
+     "posY": 2730,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129580,
+      "rank": 3
+     },
+     "activeRank": 3,
+     "entries": [
+      {
+       "definitionID": 134381,
+       "entryID": 129580,
+       "maxRanks": 3,
+       "spellID": 17106,
+       "spellName": "Reflexion",
+       "type": 1
+      }
+     ],
+     "maxRanks": 3,
+     "nodeID": 104920,
+     "posX": 9680,
+     "posY": 2730,
+     "ranksPurchased": 3,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129581,
+      "rank": 1
+     },
+     "activeRank": 1,
+     "entries": [
+      {
+       "definitionID": 134382,
+       "entryID": 129581,
+       "maxRanks": 1,
+       "spellID": 17116,
+       "spellName": "Schnelligkeit der Natur",
+       "type": 1
+      }
+     ],
+     "maxRanks": 1,
+     "nodeID": 104921,
+     "posX": 9080,
+     "posY": 4530,
+     "ranksPurchased": 1,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129582,
+      "rank": 5
+     },
+     "activeRank": 5,
+     "entries": [
+      {
+       "definitionID": 134383,
+       "entryID": 129582,
+       "maxRanks": 5,
+       "spellID": 17069,
+       "spellName": "Naturalist",
+       "type": 1
+      }
+     ],
+     "maxRanks": 5,
+     "nodeID": 104922,
+     "posX": 9080,
+     "posY": 2730,
+     "ranksPurchased": 5,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129583,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134384,
+       "entryID": 129583,
+       "maxRanks": 5,
+       "spellID": 16814,
+       "spellName": "Zorn des Sternenlichts",
+       "type": 1
+      }
+     ],
+     "maxRanks": 5,
+     "nodeID": 104923,
+     "posX": 1620,
+     "posY": 2130,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129584,
+      "rank": 5
+     },
+     "activeRank": 5,
+     "entries": [
+      {
+       "definitionID": 134385,
+       "entryID": 129584,
+       "maxRanks": 5,
+       "spellID": 1223081,
+       "spellName": "Genesis",
+       "type": 1
+      }
+     ],
+     "maxRanks": 5,
+     "nodeID": 104924,
+     "posX": 2220,
+     "posY": 2130,
+     "ranksPurchased": 5,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129585,
+      "rank": 3
+     },
+     "activeRank": 3,
+     "entries": [
+      {
+       "definitionID": 134386,
+       "entryID": 129585,
+       "maxRanks": 3,
+       "spellID": 16845,
+       "spellName": "Mondschein",
+       "type": 1
+      }
+     ],
+     "maxRanks": 3,
+     "nodeID": 104925,
+     "posX": 1020,
+     "posY": 2730,
+     "ranksPurchased": 3,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129586,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134387,
+       "entryID": 129586,
+       "maxRanks": 3,
+       "spellID": 16918,
+       "spellName": "Verbesserte Wucherwurzeln",
+       "type": 1
+      }
+     ],
+     "maxRanks": 3,
+     "nodeID": 104926,
+     "posX": 1020,
+     "posY": 3330,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129587,
+      "rank": 2
+     },
+     "activeRank": 2,
+     "entries": [
+      {
+       "definitionID": 134388,
+       "entryID": 129587,
+       "maxRanks": 2,
+       "spellID": 1223082,
+       "spellName": "Erhabenheit der Natur",
+       "type": 1
+      }
+     ],
+     "maxRanks": 2,
+     "nodeID": 104927,
+     "posX": 2220,
+     "posY": 2730,
+     "ranksPurchased": 2,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129588,
+      "rank": 1
+     },
+     "activeRank": 1,
+     "entries": [
+      {
+       "definitionID": 134389,
+       "entryID": 129588,
+       "maxRanks": 1,
+       "spellID": 1223083,
+       "spellName": "Pracht der Natur",
+       "type": 1
+      }
+     ],
+     "maxRanks": 1,
+     "nodeID": 104928,
+     "posX": 2220,
+     "posY": 3330,
+     "ranksPurchased": 1,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129589,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134390,
+       "entryID": 129589,
+       "maxRanks": 2,
+       "spellID": 16819,
+       "spellName": "Reichweite der Natur",
+       "type": 1
+      }
+     ],
+     "maxRanks": 2,
+     "nodeID": 104929,
+     "posX": 2820,
+     "posY": 2730,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129590,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134391,
+       "entryID": 129590,
+       "maxRanks": 1,
+       "spellID": 5570,
+       "spellName": "Insektenschwarm",
+       "type": 1
+      }
+     ],
+     "maxRanks": 1,
+     "nodeID": 104930,
+     "posX": 1020,
+     "posY": 3930,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129591,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134392,
+       "entryID": 129591,
+       "maxRanks": 2,
+       "spellID": 16821,
+       "spellName": "Mond und Sterne",
+       "type": 1
+      }
+     ],
+     "maxRanks": 2,
+     "nodeID": 104931,
+     "posX": 1620,
+     "posY": 2730,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129592,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134393,
+       "entryID": 129592,
+       "maxRanks": 5,
+       "spellID": 16909,
+       "spellName": "Rache",
+       "type": 1
+      }
+     ],
+     "maxRanks": 5,
+     "nodeID": 104932,
+     "posX": 1620,
+     "posY": 3930,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129593,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134394,
+       "entryID": 129593,
+       "maxRanks": 2,
+       "spellID": 16850,
+       "spellName": "Verbessertes Sternenfeuer",
+       "type": 1
+      }
+     ],
+     "maxRanks": 2,
+     "nodeID": 104933,
+     "posX": 2220,
+     "posY": 3930,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129594,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134395,
+       "entryID": 129594,
+       "maxRanks": 1,
+       "spellID": 16880,
+       "spellName": "Anmut der Natur",
+       "type": 1
+      }
+     ],
+     "maxRanks": 1,
+     "nodeID": 104934,
+     "posX": 1620,
+     "posY": 4530,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129595,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134396,
+       "entryID": 129595,
+       "maxRanks": 3,
+       "spellID": 408248,
+       "spellName": "Finsternis",
+       "type": 1
+      }
+     ],
+     "maxRanks": 3,
+     "nodeID": 104935,
+     "posX": 2220,
+     "posY": 4530,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129596,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134397,
+       "entryID": 129596,
+       "maxRanks": 5,
+       "spellID": 408258,
+       "spellName": "Traumzustand",
+       "type": 1
+      }
+     ],
+     "maxRanks": 5,
+     "nodeID": 104936,
+     "posX": 1620,
+     "posY": 5130,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129597,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134398,
+       "entryID": 129597,
+       "maxRanks": 1,
+       "spellID": 24858,
+       "spellName": "Moonkingestalt",
+       "type": 1
+      }
+     ],
+     "maxRanks": 1,
+     "nodeID": 104937,
+     "posX": 1620,
+     "posY": 5730,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129598,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134399,
+       "entryID": 129598,
+       "maxRanks": 5,
+       "spellID": 16934,
+       "spellName": "Wildheit",
+       "type": 1
+      }
+     ],
+     "maxRanks": 5,
+     "nodeID": 104938,
+     "posX": 5620,
+     "posY": 2130,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129599,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134400,
+       "entryID": 129599,
+       "maxRanks": 5,
+       "spellID": 17056,
+       "spellName": "Ingrimm",
+       "type": 1
+      }
+     ],
+     "maxRanks": 5,
+     "nodeID": 104939,
+     "posX": 6220,
+     "posY": 2130,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129600,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134401,
+       "entryID": 129600,
+       "maxRanks": 3,
+       "spellID": 16947,
+       "spellName": "Instinkt der Wildnis",
+       "type": 1
+      }
+     ],
+     "maxRanks": 3,
+     "nodeID": 104940,
+     "posX": 5620,
+     "posY": 2730,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129601,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134402,
+       "entryID": 129601,
+       "maxRanks": 2,
+       "spellID": 16940,
+       "spellName": "Brutaler Hieb",
+       "type": 1
+      }
+     ],
+     "maxRanks": 2,
+     "nodeID": 104941,
+     "posX": 6220,
+     "posY": 2730,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129602,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134403,
+       "entryID": 129602,
+       "maxRanks": 3,
+       "spellID": 16929,
+       "spellName": "Dickes Fell",
+       "type": 1
+      }
+     ],
+     "maxRanks": 3,
+     "nodeID": 104942,
+     "posX": 6820,
+     "posY": 2730,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129603,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134404,
+       "entryID": 129603,
+       "maxRanks": 2,
+       "spellID": 17002,
+       "spellName": "Schnelligkeit der Wildnis",
+       "type": 1
+      }
+     ],
+     "maxRanks": 2,
+     "nodeID": 104943,
+     "posX": 5020,
+     "posY": 2730,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129604,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134405,
+       "entryID": 129604,
+       "maxRanks": 1,
+       "spellID": 1238122,
+       "spellName": "Wilde Attacke",
+       "type": 1
+      }
+     ],
+     "maxRanks": 1,
+     "nodeID": 104944,
+     "posX": 6220,
+     "posY": 3330,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129605,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134406,
+       "entryID": 129605,
+       "maxRanks": 3,
+       "spellID": 16966,
+       "spellName": "Schreddernde Angriffe",
+       "type": 1
+      }
+     ],
+     "maxRanks": 3,
+     "nodeID": 104945,
+     "posX": 5020,
+     "posY": 3330,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129606,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134407,
+       "entryID": 129606,
+       "maxRanks": 2,
+       "spellID": 16942,
+       "spellName": "Geschärfte Klauen",
+       "type": 1
+      }
+     ],
+     "maxRanks": 2,
+     "nodeID": 104946,
+     "posX": 6820,
+     "posY": 3330,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129607,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134408,
+       "entryID": 129607,
+       "maxRanks": 2,
+       "spellID": 16958,
+       "spellName": "Blutraserei",
+       "type": 1
+      }
+     ],
+     "maxRanks": 2,
+     "nodeID": 104947,
+     "posX": 6820,
+     "posY": 3930,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129608,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134409,
+       "entryID": 129608,
+       "maxRanks": 2,
+       "spellID": 16998,
+       "spellName": "Ungezähmte Wut",
+       "type": 1
+      }
+     ],
+     "maxRanks": 2,
+     "nodeID": 104948,
+     "posX": 5620,
+     "posY": 3330,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129609,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134410,
+       "entryID": 129609,
+       "maxRanks": 1,
+       "spellID": 1328617,
+       "spellName": "Aufschlitzen",
+       "type": 1
+      }
+     ],
+     "maxRanks": 1,
+     "nodeID": 104949,
+     "posX": 5620,
+     "posY": 3930,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129610,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134411,
+       "entryID": 129610,
+       "maxRanks": 2,
+       "spellID": 1223242,
+       "spellName": "Instinkt der Natur",
+       "type": 1
+      }
+     ],
+     "maxRanks": 2,
+     "nodeID": 104950,
+     "posX": 6820,
+     "posY": 4530,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129611,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134412,
+       "entryID": 129611,
+       "maxRanks": 1,
+       "spellID": 1328613,
+       "spellName": "Disziplin des Raubtiers",
+       "type": 1
+      }
+     ],
+     "maxRanks": 1,
+     "nodeID": 104951,
+     "posX": 6220,
+     "posY": 3930,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129612,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134413,
+       "entryID": 129612,
+       "maxRanks": 3,
+       "spellID": 16972,
+       "spellName": "Raubtierschläge",
+       "type": 1
+      }
+     ],
+     "maxRanks": 3,
+     "nodeID": 104952,
+     "posX": 5020,
+     "posY": 3930,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129613,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134414,
+       "entryID": 129613,
+       "maxRanks": 5,
+       "spellID": 1223246,
+       "spellName": "Beißen und Reißen",
+       "type": 1
+      }
+     ],
+     "maxRanks": 5,
+     "nodeID": 104953,
+     "posX": 5020,
+     "posY": 5130,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129614,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134415,
+       "entryID": 129614,
+       "maxRanks": 5,
+       "spellID": 417051,
+       "spellName": "Natürliche Reaktion",
+       "type": 1
+      }
+     ],
+     "maxRanks": 5,
+     "nodeID": 104954,
+     "posX": 6820,
+     "posY": 5130,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129615,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134416,
+       "entryID": 129615,
+       "maxRanks": 1,
+       "spellID": 17007,
+       "spellName": "Rudelführer",
+       "type": 1
+      }
+     ],
+     "maxRanks": 1,
+     "nodeID": 104955,
+     "posX": 5620,
+     "posY": 4530,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129616,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 134417,
+       "entryID": 129616,
+       "maxRanks": 1,
+       "spellID": 407995,
+       "spellName": "Urtümlicher Biss",
+       "type": 1
+      }
+     ],
+     "maxRanks": 1,
+     "nodeID": 104956,
+     "posX": 5620,
+     "posY": 5730,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129617,
+      "rank": 5
+     },
+     "activeRank": 5,
+     "entries": [
+      {
+       "definitionID": 134418,
+       "entryID": 129617,
+       "maxRanks": 5,
+       "spellID": 17063,
+       "spellName": "Naturfokus",
+       "type": 1
+      }
+     ],
+     "maxRanks": 5,
+     "nodeID": 104957,
+     "posX": 9680,
+     "posY": 2130,
+     "ranksPurchased": 5,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 129618,
+      "rank": 5
+     },
+     "activeRank": 5,
+     "entries": [
+      {
+       "definitionID": 134419,
+       "entryID": 129618,
+       "maxRanks": 5,
+       "spellID": 17003,
+       "spellName": "Herz der Wildnis",
+       "type": 1
+      }
+     ],
+     "maxRanks": 5,
+     "nodeID": 104958,
+     "posX": 10280,
+     "posY": 2130,
+     "ranksPurchased": 5,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 137836,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 142590,
+       "entryID": 137836,
+       "maxRanks": 2,
+       "spellID": 17245,
+       "spellName": "Wildes Wachstum",
+       "type": 1
+      }
+     ],
+     "maxRanks": 2,
+     "nodeID": 110844,
+     "posX": 1020,
+     "posY": 4530,
+     "ranksPurchased": 0,
+     "type": 0
+    },
+    {
+     "activeEntry": {
+      "entryID": 141188,
+      "rank": 0
+     },
+     "activeRank": 0,
+     "entries": [
+      {
+       "definitionID": 145859,
+       "entryID": 141188,
+       "maxRanks": 1,
+       "spellID": 1322605,
+       "spellName": "Machtverschiebung",
+       "type": 1
+      }
+     ],
+     "maxRanks": 1,
+     "nodeID": 113563,
+     "posX": 6220,
+     "posY": 5730,
+     "ranksPurchased": 0,
+     "type": 0
+    }
+   ],
+   "treeID": 1089
+  }
+ ],
+ "incomplete": {}
+}
