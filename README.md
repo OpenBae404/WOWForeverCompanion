@@ -41,7 +41,20 @@ It never automates gameplay, never reads game memory, and never changes your tal
 | `PROJECT_PLAN.md` | decisions taken, decisions needing you, the phased backlog |
 | `THEORYCRAFTING.md` | stat weights — deliberately empty until sourced |
 | `TEST_PLAN.md` | offline / mocked / live test layers |
+| `AUDIT_HANDOFF.md` | **the reviewer's entry point**: status, gaps, assumptions, what was and was not tested |
+| `REVIEW_FINDINGS.md` | the independent-review log and the eight review checkpoints |
+| `CONTRIBUTING.md` | branch, pull-request and checkpoint workflow |
 | `THIRD_PARTY_NOTICES.md` | attribution and licence obligations |
+
+## Checks
+
+```bash
+./tools/check.sh
+```
+
+Runs the addon static check, a Lua syntax gate over every file, the pipeline tests, data
+validation and the engine tests under LuaJIT. The same script runs in CI. The latest local run is
+saved under `docs/test-results/`.
 
 ## Build the data
 

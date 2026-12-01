@@ -1,0 +1,18 @@
+== addon static check
+addon check: ok (22 Lua files, Interface 16001)
+== lua syntax
+all Lua files parse
+== pipeline tests
+........................................                                 [100%]
+40 passed in 0.06s
+== data validation
+build 1.60.1.71139: 6782 Forever items, 4851 Classic-derived, 39450 source rows over 9224 items, 9 classes
+verify: ok
+== addon engine tests
+== test_restrictions
+== test_util
+== test_role
+== test_gear
+== test_data
+
+82 passed, 0 failed
