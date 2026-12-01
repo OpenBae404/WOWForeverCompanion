@@ -295,6 +295,56 @@ level 60 character. 136 engine assertions passed while both bugs were live.
   comparison, separating current-content from future-content recommendations as a browsable
   preview rather than an exclusion, and the dashboard layout itself.
 
+## Round 8 — review of `4e8e118`, 2026-12-01
+
+Three findings. **All three accepted**; two were live bugs, one was dead code.
+
+### F021 — `Talents.lua` read the live API without the gate
+- **Status:** **accepted**, fixed.
+- `Spent`, `NodeRanks` and `Describe` called `C_Traits` directly. They did not check whether a
+  restriction was active, did not check that secrecy could be determined, and used
+  `GetNodeInfo`'s return without validating it was a readable table or that `activeRank` was a
+  number. `TalentDump` had all of that; `Talents` had none of it.
+- Now: `T.CanReadLive()` gates every live read and refuses when secrecy or restriction state
+  cannot be determined. Node lists and node info are validated before use, and a non-numeric
+  rank contributes nothing rather than being coerced.
+- **The UI no longer triggers live reads at all.** The scanner takes a snapshot while reading
+  is known to be safe; `Role.Infer` reads the snapshot. `TRAIT_CONFIG_UPDATED`,
+  `ACTIVE_COMBAT_CONFIG_CHANGED`, `ACTIVE_TALENT_GROUP_CHANGED` and `PLAYER_TALENT_UPDATE`
+  invalidate it, so a dual-spec switch refreshes rather than serving a stale spec. Each
+  registration is wrapped in `pcall`, because registering an event this client does not know
+  raises and aborts the file.
+
+### F022 — the ambiguous-Feral branch was unreachable
+- **Status:** **accepted**, fixed. The sharpest catch of the round.
+- The code was `if describe and describe.role then ... if describe.spec == "feral" and
+  roleConfidence == "UNAVAILABLE" then`. But when cat and bear cannot be told apart,
+  `FeralSide` returns **nil**, so `describe.role` is nil and the outer test fails — the branch
+  written for that exact case could never run. It fell through to the tree-name path instead.
+- Now the Feral case is tested on `describe.spec`, not on `describe.role`. And it **no longer
+  defaults to tank**: it returns no role plus the reason, naming the command to choose. A
+  manual choice still wins.
+- Confidence degrades honestly: points on unmapped nodes, or a tie between trees, yield
+  `UNVERIFIED`, never `VERIFIED`.
+- Labels normalise, so `feral-cat` and `feral-dps` are the same thing — along with bear, resto,
+  moonkin and the rest. The mislabelled Restoration dump still fails to match, which is the
+  behaviour the fixture pins.
+
+### F023 — the profession advisor matched a localised name
+- **Status:** **accepted**, fixed. **F012 for the third time**, in a third place.
+- `P.Known` stored `GetProfessionInfo`'s name, which is localised — `"Lederverarbeitung"` on
+  the operator's German client — and `P.Upgrades` matched it against English recipe data. The
+  lookup never hit, so a German client silently got **no craftable upgrades at all**.
+- Now keyed by Blizzard's stable skill line ids (165 Leatherworking, 185 Cooking, 393 Skinning
+  and the rest). The localised name is kept for display only. An unrecognised skill line is
+  **skipped and reported**, not guessed at.
+- `test_review_fixes.lua` feeds the advisor a German profession table and asserts it still
+  returns Leatherworking and Cooking upgrades.
+
+**Pattern worth naming:** three separate bugs now, all the same shape — a localised string used
+as a data key. `CLAUDE.md` says to key by id; the checklist for any new lookup is now "is this
+value localised?".
+
 ## Round 6 — parallel workstreams, 2026-12-01
 
 ### F020 — diagnostic hardening

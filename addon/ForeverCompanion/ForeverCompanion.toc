@@ -21,6 +21,10 @@ Data\Manifest.lua
 Data\Phases.lua
 Data\Proficiency.lua
 Data\Recipes.lua
+Data\Consumables.lua
+Data\Enchants.lua
+Data\StackingRules.lua
+Data\ConsumableMeta.lua
 Data\StatScales.lua
 Data\StatWeights.lua
 Data\StatGaps.lua
@@ -37,6 +41,7 @@ Modules\TalentDump.lua
 Modules\Scanner.lua
 Modules\Gear.lua
 Modules\Professions.lua
+Modules\Consumables.lua
 Modules\Filters.lua
 Modules\Lists.lua
 

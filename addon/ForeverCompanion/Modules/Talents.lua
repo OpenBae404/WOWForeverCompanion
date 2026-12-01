@@ -11,6 +11,47 @@ local ADDON, ns = ...
 local T = {}
 ns.Talents = T
 
+--- True only when a live C_Traits read is safe right now.
+-- Review finding F021: Spent/NodeRanks/Describe called the API directly without the
+-- restriction gate, and used GetNodeInfo's result without validating it.
+function T.CanReadLive()
+    if not ns.Restrictions.CanDetectSecrets() then
+        return false, "this client cannot report whether a value is secret"
+    end
+    if not ns.Restrictions.CanDetectRestrictions() then
+        return false, "this client cannot report its restriction state"
+    end
+    local active, kind = ns.Restrictions.AnyActive()
+    if active then
+        return false, string.format("the %s restriction is active", tostring(kind))
+    end
+    if type(C_Traits) ~= "table" then return false, "C_Traits is unavailable" end
+    return true
+end
+
+local function readable(value)
+    return type(value) == "table" and not ns.Restrictions.IsSecret(value)
+end
+
+--- A node's active rank, or nil when it cannot be read safely.
+local function nodeRank(configID, nodeID)
+    if type(nodeID) ~= "number" then return nil end
+    if type(C_Traits.GetNodeInfo) ~= "function" then return nil end
+    local ok, info = pcall(C_Traits.GetNodeInfo, configID, nodeID)
+    if not ok or not readable(info) then return nil end
+    local rank = ns.Restrictions.Safe(info.activeRank)
+    if type(rank) ~= "number" then return nil end
+    return rank
+end
+
+--- The tree's node ids, or nil when the list cannot be read safely.
+local function treeNodes(treeID)
+    if type(C_Traits.GetTreeNodes) ~= "function" then return nil end
+    local ok, nodes = pcall(C_Traits.GetTreeNodes, treeID)
+    if not ok or not readable(nodes) then return nil end
+    return nodes
+end
+
 function T.Tree(classID)
     return ns.Data.Talents and ns.Data.Talents[classID] or nil
 end
@@ -27,19 +68,17 @@ end
 function T.Spent(classID, configID)
     local tree = T.Tree(classID)
     if not tree then return nil, 0, 0, "no talent data for this class" end
-    if type(C_Traits) ~= "table" then return nil, 0, 0, "C_Traits unavailable" end
+    local allowed, why = T.CanReadLive()
+    if not allowed then return nil, 0, 0, why end
 
     local spent, total, unmapped = {}, 0, 0
     for _, spec in ipairs(tree.specs) do spent[spec] = 0 end
 
-    local nodes = C_Traits.GetTreeNodes and C_Traits.GetTreeNodes(tree.treeID)
-    if type(nodes) ~= "table" or ns.Restrictions.IsSecret(nodes) then
-        return nil, 0, 0, "the tree's node list could not be read"
-    end
+    local nodes = treeNodes(tree.treeID)
+    if not nodes then return nil, 0, 0, "the tree's node list could not be read" end
 
     for _, nodeID in ipairs(nodes) do
-        local info = C_Traits.GetNodeInfo and C_Traits.GetNodeInfo(configID, nodeID)
-        local rank = info and ns.Restrictions.Safe(info.activeRank) or nil
+        local rank = nodeRank(configID, nodeID)
         if rank and rank > 0 then
             local known = tree.nodes[nodeID]
             if known then
@@ -110,16 +149,44 @@ end
 --- Rank per node for a character, read live.
 function T.NodeRanks(classID, configID)
     local tree = T.Tree(classID)
-    if not tree or type(C_Traits) ~= "table" then return {} end
+    if not tree then return {} end
+    if not T.CanReadLive() then return {} end
     local out = {}
-    local nodes = C_Traits.GetTreeNodes and C_Traits.GetTreeNodes(tree.treeID)
-    if type(nodes) ~= "table" or ns.Restrictions.IsSecret(nodes) then return out end
+    local nodes = treeNodes(tree.treeID)
+    if not nodes then return out end
     for _, nodeID in ipairs(nodes) do
-        local info = C_Traits.GetNodeInfo and C_Traits.GetNodeInfo(configID, nodeID)
-        local rank = info and ns.Restrictions.Safe(info.activeRank) or nil
+        local rank = nodeRank(configID, nodeID)
         if rank and rank > 0 then out[nodeID] = rank end
     end
     return out
+end
+
+-- A snapshot taken while reading was safe, so the UI never triggers a live read. Refreshed
+-- on a scan and whenever the active configuration changes.
+function T.Snapshot(classID, configID)
+    local describe, why = T.Describe(classID, configID)
+    if describe then
+        ns.db.talentSnapshot = {
+            classID = classID, configID = configID, at = time(), describe = describe,
+        }
+        return describe
+    end
+    return nil, why
+end
+
+--- The cached snapshot, when it still matches this character and configuration.
+function T.Cached(classID, configID)
+    local snap = ns.db and ns.db.talentSnapshot
+    if not snap then return nil end
+    if snap.classID ~= classID then return nil end
+    if configID and snap.configID ~= configID then return nil end
+    return snap.describe
+end
+
+--- Invalidate the snapshot. Called when the active configuration changes, which is how a
+--- dual-spec switch reaches us.
+function T.Invalidate()
+    if ns.db then ns.db.talentSnapshot = nil end
 end
 
 --- Describe what the character has actually spent, measured rather than labelled.
@@ -142,14 +209,43 @@ function T.Describe(classID, configID)
         result.roleReason = reason
     else
         result.role = dominant == "balance" and "balance" or "restoration"
-        result.roleConfidence = "VERIFIED"
         result.roleReason = string.format("%d of %d points in %s", points, total, dominant)
+        if unmapped > 0 then
+            -- Points on nodes we do not know could belong to any spec.
+            result.roleConfidence = "UNVERIFIED"
+            result.roleReason = result.roleReason ..
+                string.format(", but %d point(s) sit on nodes this data does not know", unmapped)
+        elseif margin == 0 then
+            result.roleConfidence = "UNVERIFIED"
+            result.roleReason = result.roleReason .. ", tied with another tree"
+        else
+            result.roleConfidence = "VERIFIED"
+        end
     end
     return result
 end
 
 --- Compare a spent allocation against a stored dump's label, so a mislabelled layout shows.
+-- Labels people actually type, mapped to the role ids the engine uses.
+T.LABEL_ALIASES = {
+    ["feral-cat"] = "feral-dps", ["cat"] = "feral-dps", ["feral"] = "feral-dps",
+    ["feral-bear"] = "feral-tank", ["bear"] = "feral-tank", ["tank"] = "feral-tank",
+    ["resto"] = "restoration", ["heal"] = "restoration", ["healer"] = "restoration",
+    ["moonkin"] = "balance", ["boomkin"] = "balance", ["owl"] = "balance",
+}
+
+function T.NormaliseLabel(label)
+    if not label then return nil end
+    local lower = label:lower()
+    if T.LABEL_ALIASES[lower] then return T.LABEL_ALIASES[lower] end
+    for alias, role in pairs(T.LABEL_ALIASES) do
+        if lower:find(alias, 1, true) then return role end
+    end
+    return lower
+end
+
+--- Does an operator label agree with the measured role? nil when it cannot be judged.
 function T.LabelMatches(label, describe)
     if not label or not describe or not describe.role then return nil end
-    return label:lower():find(describe.role, 1, true) ~= nil
+    return T.NormaliseLabel(label) == describe.role
 end

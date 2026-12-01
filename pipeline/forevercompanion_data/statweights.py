@@ -214,3 +214,62 @@ def talents() -> dict:
             "retrieved": spec["roleKeystones"]["retrieved"],
         }
     return out, keystones
+
+
+CONSUMABLES = Path(__file__).resolve().parent.parent / "data" / "consumables.json"
+
+
+def consumables() -> tuple[dict, dict, list, list]:
+    """Consumables, enchants per role and slot, the stacking rules, and the declared gaps.
+
+    Keyed by item id, never by name: ForeverDB carries two records for several items
+    (Elemental Sharpening Stone 18262 and 287980, Lesser Wizard Oil 20746 and 287979).
+    """
+    spec = json.loads(CONSUMABLES.read_text())
+    source = spec["source"]
+
+    def prov(confidence: str, url: str) -> dict:
+        return {
+            "source": "foreverdb",
+            "source_url": url or source["primary"],
+            "retrieved": source["retrieved"],
+            "client_build": source["client_build"],
+            "phase": "pre-raid",
+            "confidence": confidence,
+            "licence": "quoted and credited to the source",
+        }
+
+    items = {}
+    for row in spec["consumables"]:
+        items[row["itemID"]] = {
+            "name": row["name"], "kind": row["kind"], "stat": row["stat"],
+            "effect": row["effect"], "duration": row.get("duration"),
+            "profession": row.get("profession"), "skill": row.get("skill"),
+            "reagents": row.get("reagents"), "station": row.get("station"),
+            "marketCopper": row.get("marketCopper"), "roles": row["roles"],
+            "tier": row["tier"], "newInForever": row.get("newInForever") or False,
+            "note": row.get("note"), "gaps": row.get("gaps"),
+            "simulator": row.get("simulator"),
+            "prov": prov(row["confidence"], row["source_url"]),
+        }
+
+    enchants: dict[str, dict] = {}
+    for row in spec["enchants"]:
+        enchants.setdefault(row["role"], {})[row["slot"]] = {
+            "name": row["name"], "effect": row["effect"], "score": row.get("score"),
+            "profession": row.get("profession"), "skill": row.get("skill"),
+            "sourceNote": row.get("sourceNote"),
+            "prov": prov(row["confidence"], spec["source"]["primary"]),
+        }
+
+    rules = [
+        {"rule": r["rule"], "stated": r.get("stated"), "appliesTo": r["appliesTo"],
+         "confidence": r["confidence"], "source_url": r["source_url"],
+         "caveat": r.get("caveat")}
+        for r in spec["stackingRules"]
+    ]
+    meta = {
+        "slotsWithNoEnchant": spec["slotsWithNoEnchant"]["slots"],
+        "gaps": spec["gaps"],
+    }
+    return items, enchants, rules, meta

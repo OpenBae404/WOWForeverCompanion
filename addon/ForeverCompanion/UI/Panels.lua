@@ -321,3 +321,126 @@ UI.drawers.settings = function(content)
     W.Text(content, L.CREDITS, T.FONT_DISABLED, 0, "textDim")
     W.Text(content, L.COMPLIANCE_NOTE, T.FONT_DISABLED, 0, "textDim")
 end
+
+-- Consumables ----------------------------------------------------------------------------------
+UI.drawers.consumables = function(content)
+    local char = ns.Char()
+    W.Text(content, T.Wrap("gold", L.NAV_CONSUMABLES), T.FONT_HEADER)
+    if not char or not char.scanned then
+        W.Text(content, L.NO_PROFILE, T.FONT, 0, "warn")
+        return
+    end
+    local _, role = UI.CurrentProfile()
+    if not role then
+        W.Text(content, L.ROLE_UNKNOWN, T.FONT, 0, "bad")
+        return
+    end
+
+    local tier = (ns.db.settings.prepTier) or "standard"
+    local row = CreateFrame("Frame", nil, content)
+    row:SetPoint("TOPLEFT", 0, -(content._y or 0))
+    row:SetSize(content:GetWidth(), 24)
+    content._pool = content._pool or {}
+    content._pool[#content._pool + 1] = row
+    local previous
+    for _, option in ipairs(ns.Consumables.TIERS) do
+        local button = W.Button(row, L["PREP_" .. option:upper()], function()
+            ns.db.settings.prepTier = option
+            UI.Refresh()
+        end, 120)
+        if previous then button:SetPoint("LEFT", previous, "RIGHT", 6, 0)
+        else button:SetPoint("LEFT") end
+        if option == tier then T.SetBackdropColor(button, "selected") end
+        previous = button
+    end
+    W.Advance(content, 30)
+
+    local list, missing = ns.Consumables.Checklist(char, role, tier, 1)
+    if #list == 0 then
+        W.Text(content, L.NO_CONSUMABLES, T.FONT, 0, "textDim")
+    else
+        W.Text(content, L.PREP_MISSING:format(missing, #list), T.FONT_SMALL)
+        local copper, unpriced = ns.Consumables.MissingCost(list)
+        W.Text(content, L.PREP_COST:format(ns.Util.Money(copper), unpriced),
+            T.FONT_DISABLED, 0, "textDim")
+        W.Advance(content, 4)
+        for _, entry in ipairs(list) do
+            local mark = entry.satisfied and T.Wrap("good", "x" .. entry.have)
+                or T.Wrap("warn", L.PREP_NEED:format(entry.needed))
+            local prof = entry.row.profession
+                and (entry.row.profession .. " " .. tostring(entry.row.skill or "?")) or ""
+            W.ItemRow(content, entry.itemID, { name = entry.row.name, quality = 1 }, {
+                value = mark,
+                meta = entry.row.kind .. " · " .. (entry.row.stat or "") .. " · " .. prof,
+                detail = {
+                    entry.row.effect,
+                    entry.row.reagents and table.concat(entry.row.reagents, ", ") or nil,
+                    entry.row.station and (L.STATION .. ": " .. entry.row.station) or nil,
+                    entry.row.simulator,
+                    entry.row.note,
+                },
+            }, 4)
+        end
+    end
+
+    W.Advance(content, 10)
+    W.Text(content, T.Wrap("gold", L.STACKING), T.FONT)
+    local known, unknown = ns.Consumables.StackingRules()
+    for _, rule in ipairs(known) do
+        W.Text(content, "- " .. rule.stated .. T.Wrap("textDim", "  (" .. rule.appliesTo .. ")"),
+            T.FONT_SMALL)
+    end
+    for _, rule in ipairs(unknown) do
+        W.Text(content, T.Wrap("warn", L.NOT_STATED .. ": " .. rule.appliesTo), T.FONT_SMALL)
+        W.Text(content, rule.caveat or "", T.FONT_DISABLED, 12, "textDim")
+    end
+
+    W.Advance(content, 8)
+    W.Text(content, L.PREP_TIER_NOTE, T.FONT_DISABLED, 0, "textDim")
+    for _, gap in ipairs(ns.Consumables.Gaps()) do
+        W.Text(content, "- " .. gap.reason, T.FONT_DISABLED, 0, "textDim")
+    end
+end
+
+-- Enchants -------------------------------------------------------------------------------------
+UI.drawers.enchants = function(content)
+    local char = ns.Char()
+    W.Text(content, T.Wrap("gold", L.NAV_ENCHANTS), T.FONT_HEADER)
+    if not char or not char.scanned then
+        W.Text(content, L.NO_PROFILE, T.FONT, 0, "warn")
+        return
+    end
+    local _, role = UI.CurrentProfile()
+    if not role then
+        W.Text(content, L.ROLE_UNKNOWN, T.FONT, 0, "bad")
+        return
+    end
+
+    W.Text(content, L.ENCHANT_CANNOT_READ, T.FONT_DISABLED, 0, "textDim")
+    W.Advance(content, 6)
+
+    local plan = ns.Consumables.EnchantPlan(char, role)
+    if #plan == 0 then
+        W.Text(content, L.NO_ENCHANTS, T.FONT, 0, "textDim")
+        return
+    end
+    for _, entry in ipairs(plan) do
+        if entry.noneExists then
+            W.Field(content, L["SLOT_" .. entry.slot.key], T.Wrap("textDim", L.SLOT_NO_ENCHANT))
+        else
+            local prov = ns.Data.Prov[entry.enchant.prov]
+            local confidence = prov and prov.confidence or "?"
+            local mark = confidence == "VERIFIED" and T.Wrap("good", confidence)
+                or T.Wrap("warn", confidence)
+            W.Field(content, L["SLOT_" .. entry.slot.key],
+                string.format("%s  %s  %s", entry.enchant.name,
+                    T.Wrap("textDim", entry.enchant.effect), mark))
+            if entry.enchant.sourceNote then
+                W.Text(content, entry.enchant.sourceNote, T.FONT_DISABLED, 140, "textDim")
+            end
+            if not entry.filled then
+                W.Text(content, T.Wrap("warn", L.SLOT_EMPTY), T.FONT_DISABLED, 140)
+            end
+        end
+    end
+end

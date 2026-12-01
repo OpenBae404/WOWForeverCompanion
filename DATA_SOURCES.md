@@ -74,6 +74,23 @@ a URL and a date, never derived by us. See `THEORYCRAFTING.md`.
 - `Gethe/wow-ui-source` — Blizzard UI source mirror; Forever-specific code sits in `Camelot/`
   subfolders.
 
+## foreverbase.org — cited, deliberately not crawled
+
+`foreverbase.org` is cited once, for the single statement that buff food stacks with elixirs
+and flasks. **Its `robots.txt` disallows `ClaudeBot` and `anthropic-ai` with `Disallow: /`.**
+The research agent respected that and did not fetch the site; the one quoted line came from a
+page reached before the restriction was known, and it is labelled `COMMUNITY_ESTIMATE` with
+"build not stated".
+
+Its world-buff page is the most promising unread source for buff timers and acquisition.
+**It stays unread** unless the operator decides otherwise. Do not put this host in a scheduled
+pipeline without that decision.
+
+## everloot.app item database — blocked
+
+`/database/items/*` returns HTTP 403 to a plain client and a bot challenge to a fetcher.
+Readable only with an explicit browser session, which has not been granted.
+
 ## Rejected / unusable
 | Source | Why |
 |---|---|

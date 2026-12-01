@@ -24,13 +24,32 @@ function P.ByProfession(profession)
     return out
 end
 
---- The professions this character has, as {name, rank, max, skillLine}.
+-- Skill line id -> the English profession name the recipe data is keyed by.
+-- GetProfessionInfo's name is LOCALISED ("Lederverarbeitung" on a German client), so matching
+-- it against English recipe data silently found nothing — the F012 bug in a third place
+-- (review finding F023). These are Blizzard's stable skill line ids.
+P.SKILL_LINES = {
+    [171] = "Alchemy", [164] = "Blacksmithing", [333] = "Enchanting", [202] = "Engineering",
+    [182] = "Herbalism", [165] = "Leatherworking", [186] = "Mining", [393] = "Skinning",
+    [197] = "Tailoring", [185] = "Cooking", [129] = "First Aid", [356] = "Fishing",
+}
+
+--- The English name for a scanned profession, or nil when the skill line is not recognised.
+function P.EnglishName(skillLine)
+    return P.SKILL_LINES[skillLine]
+end
+
+--- The professions this character has.
+-- `name` is the localised display name; `key` is the English name the data is keyed by, and
+-- is nil when the skill line is unrecognised — in which case the advisor skips it rather than
+-- guessing.
 function P.Known(char)
     local out = {}
     for skillLine, info in pairs(char and char.professions or {}) do
         out[#out + 1] = {
             skillLine = skillLine,
             name = info.name,
+            key = P.EnglishName(skillLine),
             rank = info.rank,
             max = info.max,
         }
@@ -56,11 +75,21 @@ function P.Upgrades(char, profileID, opts)
     local profile = ns.Gear.Profile(profileID)
     if not profile then return {}, "unknown profile" end
 
-    local mine = {}
+    local mine, unrecognised = {}, 0
     for _, entry in ipairs(P.Known(char)) do
-        if entry.name then mine[entry.name] = entry end
+        if entry.key then
+            mine[entry.key] = entry
+        else
+            unrecognised = unrecognised + 1
+        end
     end
-    if next(mine) == nil then return {}, "no professions scanned" end
+    if next(mine) == nil then
+        if unrecognised > 0 then
+            return {}, string.format("%d profession(s) have an unrecognised skill line",
+                unrecognised)
+        end
+        return {}, "no professions scanned"
+    end
 
     -- Score what the character currently wears, per slot, so a gain is a real comparison.
     local equippedScore = {}

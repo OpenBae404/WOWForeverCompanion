@@ -136,7 +136,7 @@ def _source_tables(records: dict, prov: ProvTable) -> tuple[str, str, int]:
 
 
 def emit(forever, classic, srcs, prof, phases, build, meta, profiles, gaps, scales,
-         recipes=None, talents=None, keystones=None) -> dict:
+         recipes=None, talents=None, keystones=None, consumables=None) -> dict:
     prov = ProvTable()
     written: dict[str, dict] = {}
 
@@ -156,6 +156,26 @@ def emit(forever, classic, srcs, prof, phases, build, meta, profiles, gaps, scal
         rec["prov"] = prov.ref(rec["prov"])
         recipe_records[spell_id] = rec
     record("Recipes.lua", f"ns.Data.Recipes = {_val(recipe_records)}\n", len(recipe_records))
+    if consumables:
+        items, enchants, rules, meta = consumables
+        item_records = {}
+        for item_id, row in items.items():
+            row = dict(row)
+            row["prov"] = prov.ref(row["prov"])
+            item_records[item_id] = row
+        record("Consumables.lua", f"ns.Data.Consumables = {_val(item_records)}\n",
+               len(item_records))
+        enchant_records = {}
+        for role, slots in enchants.items():
+            enchant_records[role] = {}
+            for slot, row in slots.items():
+                row = dict(row)
+                row["prov"] = prov.ref(row["prov"])
+                enchant_records[role][slot] = row
+        record("Enchants.lua", f"ns.Data.Enchants = {_val(enchant_records)}\n",
+               len(enchant_records))
+        record("StackingRules.lua", f"ns.Data.StackingRules = {_val(rules)}\n", len(rules))
+        record("ConsumableMeta.lua", f"ns.Data.ConsumableMeta = {_val(meta)}\n", len(meta))
     record("Phases.lua", f"ns.Data.Phases = {_val(phases)}\n", len(phases))
     precs = {}
     for pid, rec in profiles.items():

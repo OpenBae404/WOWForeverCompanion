@@ -243,3 +243,52 @@ def validate_talents(talents: dict, keystones: dict) -> list[str]:
         if not keystone.get("source_url", "").startswith("http"):
             errors.append(f"keystone {role}: no source URL")
     return errors
+
+
+CONSUMABLE_TIERS = {"budget", "standard", "max"}
+CONSUMABLE_ROLES = {"balance", "feral-dps", "feral-tank", "restoration"}
+
+
+def validate_consumables(items: dict, enchants: dict, rules: list, meta: dict) -> list[str]:
+    """Consumables must be sourced, tiered, role-scoped and honest about what is unknown."""
+    errors: list[str] = []
+    if not items:
+        errors.append("no consumables")
+    for item_id, row in items.items():
+        where = f"consumable {item_id} ({row['name']})"
+        _check_envelope(where, row, errors)
+        if row["tier"] not in CONSUMABLE_TIERS:
+            errors.append(f"{where}: tier {row['tier']!r} is not one of {sorted(CONSUMABLE_TIERS)}")
+        if not row["roles"]:
+            errors.append(f"{where}: belongs to no role")
+        for role in row["roles"]:
+            if role not in CONSUMABLE_ROLES:
+                errors.append(f"{where}: unknown role {role!r}")
+        if not row["effect"]:
+            errors.append(f"{where}: no effect text quoted from the source")
+
+    for role, slots in enchants.items():
+        if role not in CONSUMABLE_ROLES:
+            errors.append(f"enchants: unknown role {role!r}")
+        for slot, row in slots.items():
+            where = f"enchant {role}/{slot}"
+            _check_envelope(where, row, errors)
+            if not row["effect"]:
+                errors.append(f"{where}: no effect quoted")
+            if slot in meta["slotsWithNoEnchant"]:
+                errors.append(
+                    f"{where}: the source states this slot has no enchant, kit or arcanum")
+
+    # The two unknowns must stay unknown. Claiming the Classic Era elixir rule, or that a
+    # temporary weapon buff coexists with the enchant, would be fabricated game knowledge.
+    stated = {r["rule"]: r for r in rules}
+    for rule in ("elixir-stacking", "oil-or-stone-with-enchant"):
+        row = stated.get(rule)
+        if not row:
+            errors.append(f"stacking rule {rule} is missing")
+        elif row["confidence"] != "UNAVAILABLE" or row["stated"] is not None:
+            errors.append(
+                f"stacking rule {rule}: no source states this, so it must stay UNAVAILABLE")
+    if not meta["gaps"]:
+        errors.append("no consumable gaps declared, which cannot be right")
+    return errors

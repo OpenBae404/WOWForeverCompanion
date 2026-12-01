@@ -78,18 +78,29 @@ function R.Infer(char)
     -- Preferred path: measure the allocation node by node. Forever keeps all three specs in
     -- one tree and tree names are localised, so names are the last resort, not the first.
     local configID = ns.Talents and char and char.traits and char.traits.configID
-    if ns.Talents and char and char.classID and configID then
-        local describe = ns.Talents.Describe(char.classID, configID)
-        if describe and describe.role then
+    if ns.Talents and char and char.classID then
+        -- Prefer the snapshot taken while reading was safe; never force a live read from the UI.
+        local describe = ns.Talents.Cached(char.classID, configID)
+        if not describe and configID and ns.Talents.CanReadLive() then
+            describe = ns.Talents.Snapshot(char.classID, configID)
+        end
+        if describe then
             local choice = ns.db and ns.db.settings and ns.db.settings.roleChoice
-            if describe.spec == "feral" and describe.roleConfidence == "UNAVAILABLE" then
-                if choice and (choice == "feral-dps" or choice == "feral-tank") then
+            -- Feral covers cat and bear. When the deciding talents do not settle it,
+            -- describe.role is nil, so this has to be checked on the SPEC, not the role
+            -- (review finding F022: the old branch tested describe.role first and was
+            -- therefore unreachable in exactly the ambiguous case it existed for).
+            if describe.spec == "feral" and not describe.role then
+                if choice == "feral-dps" or choice == "feral-tank" then
                     return choice, "Feral, side chosen by you"
                 end
-                return "feral-tank", describe.roleReason
-                    or "Feral, cat and bear cannot be told apart"
+                -- Never silently default to tank: say it is undecided and ask.
+                return nil, string.format("%s — pick one with /fc role feral-dps or feral-tank",
+                    describe.roleReason or "Feral, cat and bear cannot be told apart")
             end
-            return describe.role, describe.roleReason
+            if describe.role then
+                return describe.role, describe.roleReason
+            end
         end
     end
 

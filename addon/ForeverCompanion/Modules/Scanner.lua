@@ -154,6 +154,12 @@ function S.Scan()
     local configID = type(C_ClassTalents) == "table" and C_ClassTalents.GetActiveConfigID
         and select(2, pcall(C_ClassTalents.GetActiveConfigID)) or nil
     char.traits = { trees = trees, configID = configID }
+    -- Take the talent snapshot here, where reading is known to be safe, so the UI never has
+    -- to make a live C_Traits call (review finding F021).
+    if ns.Talents and char.classID and configID then
+        local cached = ns.Talents.Cached(char.classID, configID)
+        if not cached then ns.Talents.Snapshot(char.classID, configID) end
+    end
     if not trees then partial.traits = treeError or true end
 
     local reps, repPartial = readReputations()
@@ -180,8 +186,22 @@ function S.Queue(reason)
     return nil, "queued until out of combat (" .. tostring(reason) .. ")"
 end
 
-gate:SetScript("OnEvent", function(self)
-    self:UnregisterEvent("PLAYER_REGEN_ENABLED")
-    pending = false
-    S.Scan()
+gate:SetScript("OnEvent", function(self, event)
+    if event == "PLAYER_REGEN_ENABLED" then
+        self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+        pending = false
+        S.Scan()
+        return
+    end
+    -- A dual-spec switch changes the active configuration, so the cached talent snapshot is
+    -- stale. Drop it and rescan once it is safe to read.
+    if ns.Talents then ns.Talents.Invalidate() end
+    S.Queue(event)
 end)
+
+for _, event in ipairs({ "TRAIT_CONFIG_UPDATED", "ACTIVE_COMBAT_CONFIG_CHANGED",
+                         "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_TALENT_UPDATE" }) do
+    -- Registering an event the client does not know raises an error and aborts the file,
+    -- so each registration is attempted on its own.
+    pcall(gate.RegisterEvent, gate, event)
+end

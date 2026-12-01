@@ -133,6 +133,31 @@ Blizzard policy text could not be retrieved without logging in.
 
 ## [Unreleased] — working toward v0.2.0
 
+### Added (round 8 — consumables and enchants)
+- **25 consumables and 30 enchants**, researched and quoted with source URL, retrieval date
+  and client build: buff food, elixirs, flasks, potions and weapon oils, plus the recommended
+  enchant per slot for Balance, Feral tank and Restoration.
+- Three preparation profiles — budget, standard, maximum — with an **inventory-aware
+  checklist** and the market cost of what is missing, counting unpriced items separately
+  rather than treating them as free.
+- **Stacking rules as stated, and the two that nothing states kept explicitly unknown.** There
+  is no battle-elixir / guardian-elixir concept anywhere in Forever's data, so the Classic Era
+  rule is **not** assumed; nor is it assumed that a weapon oil coexists with a permanent
+  enchant. The build fails if either is ever marked anything but `UNAVAILABLE`.
+- Consumables and Enchants are now real panels, not stubs.
+
+### Fixed (round 8)
+- **`Talents.lua` read the live API without the restriction gate** (F021). Now gated,
+  validated, and the UI reads a snapshot taken while reading was safe. A dual-spec switch
+  invalidates it through the talent-config events.
+- **The ambiguous-Feral branch was unreachable** (F022): it tested `describe.role`, which is
+  nil in exactly the ambiguous case it was written for. Now tested on the spec, and it no
+  longer silently defaults to tank — it asks. Labels normalise, so `feral-cat` means
+  `feral-dps`.
+- **The profession advisor matched a localised name** (F023), so a German client got no
+  craftable upgrades at all. Now keyed by skill line id. This is the third bug of this exact
+  shape.
+
 ### Added (round 7 — talent recognition)
 - **The Druid talent tree, read from a live client.** Forever puts all three specs in **one**
   Traits tree (id `1089`, 52 nodes, 51-point currency `3820`, config type 4), not three. Spec
