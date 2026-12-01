@@ -17,7 +17,7 @@ local FILES = {
     "Data/Farms.lua", "Data/FarmMeta.lua",
     "Data/Items.lua", "Data/ItemsClassic.lua", "Data/Sources.lua", "Data/ItemSources.lua",
     "Modules/Role.lua", "Modules/Talents.lua", "Modules/TalentDump.lua", "Modules/Scanner.lua", "Modules/Gear.lua",
-    "Modules/Professions.lua", "Modules/Consumables.lua", "Modules/Farming.lua", "Modules/Filters.lua", "Modules/Lists.lua",
+    "Modules/Prices.lua", "Modules/Professions.lua", "Modules/Consumables.lua", "Modules/Ledger.lua", "Modules/Farming.lua", "Modules/Filters.lua", "Modules/Lists.lua",
 }
 
 for _, file in ipairs(FILES) do

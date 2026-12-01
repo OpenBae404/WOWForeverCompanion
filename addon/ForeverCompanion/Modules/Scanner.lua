@@ -18,7 +18,10 @@ local function readEquipped()
     return out
 end
 
-local function readBags()
+--- Bag contents as itemID -> count. Public so the session ledger can take its own reading
+--- without waiting for the next full scan (review finding RC1-P1-1).
+--- Returns the table and a partial flag; the flag is true when C_Container is unavailable.
+function S.ReadBags()
     local out = {}
     if type(C_Container) ~= "table" then return out, true end
     local last = NUM_TOTAL_EQUIPPED_BAG_SLOTS or 4
@@ -35,6 +38,8 @@ local function readBags()
     end
     return out, false
 end
+
+local readBags = S.ReadBags
 
 -- Skill lines the client exposes but no player has learned: internal and test entries.
 local PROFESSION_NAME_BLOCKLIST = { "%[DNT%]", "^Test ", " Test$", "^zzOld", "Deprecated" }

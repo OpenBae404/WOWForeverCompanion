@@ -8,7 +8,15 @@ local frames = {}
 function CreateFrame()
     local frame = {
         events = {},
-        RegisterEvent = function(self, e) self.events[e] = true end,
+        RegisterEvent = function(self, e)
+            -- The real client raises an error for an event name it does not know. The ledger
+            -- registers every candidate through pcall precisely because the event list for
+            -- interface 16001 is not documented, so the stub has to be able to refuse one.
+            if stub.unknownEvents and stub.unknownEvents[e] then
+                error("unknown event: " .. tostring(e), 2)
+            end
+            self.events[e] = true
+        end,
         UnregisterEvent = function(self, e) self.events[e] = nil end,
         SetScript = function(self, name, fn) self[name] = fn end,
         GetScript = function(self, name) return self[name] end,
@@ -43,15 +51,42 @@ function UnitFactionGroup() return "Horde" end
 function GetLocale() return stub.locale or "deDE" end
 function UnitLevel() return stub.level or 29 end
 function GetBuildInfo() return "1.60.1", "71139", "2026-11-30", 16001 end
-function GetMoney() return 123456 end
+stub.money = 123456
+function GetMoney() return stub.money end
 function GetInventoryItemID(_, slot) return stub.equipped and stub.equipped[slot] end
 function time() return 1764547200 end
 
 NUM_TOTAL_EQUIPPED_BAG_SLOTS = 4
+-- Bags as itemID -> count. The stub lays them out as one stack per item in bag 0, which is all
+-- Scanner.ReadBags needs: it sums stacks per item id.
+stub.bags = {}
+local function bagLayout()
+    local out = {}
+    local ids = {}
+    for itemID in pairs(stub.bags) do ids[#ids + 1] = itemID end
+    table.sort(ids)
+    for _, itemID in ipairs(ids) do
+        out[#out + 1] = { itemID = itemID, stackCount = stub.bags[itemID] }
+    end
+    return out
+end
 C_Container = {
-    GetContainerNumSlots = function() return 0 end,
-    GetContainerItemInfo = function() return nil end,
+    GetContainerNumSlots = function(bag) return bag == 0 and #bagLayout() or 0 end,
+    GetContainerItemInfo = function(bag, slot)
+        if bag ~= 0 then return nil end
+        return bagLayout()[slot]
+    end,
 }
+
+-- Vendor sell price is field 11 of the classic GetItemInfo tuple. Only some items have one, so
+-- the unpriced path is exercised too.
+stub.sellPrices = {}
+C_Item = C_Item or {}
+C_Item.GetItemInfo = function(itemID)
+    local price = stub.sellPrices[itemID]
+    if price == nil then return nil end
+    return "Item " .. itemID, nil, 1, 60, 55, nil, nil, 20, nil, nil, price
+end
 C_TradeSkillUI = {
     -- Enumerates every skill line the client knows, learned or not, including internal ones.
     GetAllProfessionTradeSkillLines = function()

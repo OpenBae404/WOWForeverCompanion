@@ -2,11 +2,13 @@
 ## Title: ForeverCompanion
 ## Notes: Character progression advisor: what to equip, farm, craft and do next.
 ## Author: OpenBae404
-## Version: 0.1.0-alpha.3-diag1
+## Version: 0.2.0-rc2
 ## IconTexture: Interface\Icons\INV_Misc_Book_09
 ## SavedVariables: ForeverCompanionDB
 ## SavedVariablesPerCharacter: ForeverCompanionCharDB
 ## AddonCompartmentFunc: ForeverCompanion_OnCompartmentClick
+## X-Build-Commit: unknown
+## X-Build-Label: dev
 ## X-License: GPL-3.0
 ## X-Credits: Data from foreverdb.net, everloot.app and gBlaku/wow-forever-kb
 
@@ -43,8 +45,10 @@ Modules\Talents.lua
 Modules\TalentDump.lua
 Modules\Scanner.lua
 Modules\Gear.lua
+Modules\Prices.lua
 Modules\Professions.lua
 Modules\Consumables.lua
+Modules\Ledger.lua
 Modules\Farming.lua
 Modules\Filters.lua
 Modules\Lists.lua

@@ -303,6 +303,12 @@ def validate_farming(farms: dict, meta: dict) -> list[str]:
     if not farms:
         errors.append("no farming methods")
     for farm_id, row in farms.items():
+        prof = row.get("profession")
+        # A profession marked optional changes the income, not the access. Saying so without
+        # saying why would make the distinction unauditable.
+        if prof and prof.get("optional") and not prof.get("note"):
+            errors.append(f"farm {farm_id}: profession is optional but no note says why")
+    for farm_id, row in farms.items():
         where = f"farm {farm_id}"
         _check_envelope(where, row, errors)
         income = row["income"]

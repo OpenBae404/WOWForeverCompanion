@@ -1,74 +1,152 @@
 local ADDON, ns = ...
 
--- Farming advisor and a manual session tracker.
+-- Farming advisor and the session tracker.
 --
--- Readiness is three-state. A farm whose requirements the data does not state cannot be
--- called "ready": it is unknown, and the UI says which requirement is missing. No income
--- figure, gear floor or drop rate is synthesised here — where a source states nothing, the
--- field is nil and stays nil.
+-- READINESS IS PER DIMENSION. The old single three-state answer folded a gear check into the
+-- overall verdict, and since no source states a gear floor for any farm it appended an unknown
+-- every time — so "ready" was unreachable (review finding RC1-P1-2). Level, profession,
+-- specialisation and equipment are now reported separately. Overall readiness covers the
+-- requirements a source actually states; combat readiness is its own dimension and stays unknown
+-- because no source states a gear floor. The UI shows both, and neither is invented.
+--
+-- A SPECIALISATION IS A RECOMMENDATION, NOT A REQUIREMENT. The farm data records which spec a
+-- method was written for. No source states that another spec cannot run it, so a mismatch is
+-- reported as a note and never blocks. Inventing a hard requirement would be a claim the data
+-- does not make.
+--
+-- SESSION ACCOUNTING IS EXPLICIT. Every figure is named for what it is. The wallet delta is net
+-- cash movement and already contains everything spent, so expenses are never subtracted from it
+-- a second time (review finding RC1-P0-2). Observation is done by ns.Ledger, valuation by
+-- ns.Prices; this module only reports.
 
 local F = {}
 ns.Farming = F
 
 F.READY, F.NOT_READY, F.UNKNOWN = "ready", "not-ready", "unknown"
+F.ELIGIBLE, F.INELIGIBLE = "eligible", "ineligible"
 
---- Can this character run this farm? Returns state, list of reasons.
+-- Income confidence, strongest evidence first. Ranking never mixes a price-checked range with a
+-- figure from a site that states no client build.
+F.CONFIDENCE_RANK = {
+    PRICE_CHECKED = 1, CREATOR_CLAIM = 2, UNVERIFIED = 3, UNAVAILABLE = 4,
+}
+
+local function dimension(state, reason)
+    return { state = state, reason = reason }
+end
+
+--- Can this character run this farm? Returns a table of dimensions plus the overall verdict.
+-- `role` is the character's active specialisation, which the caller takes from the talent tree,
+-- not from the gear-planning profile the user happens to have selected.
 function F.Readiness(char, farm, role)
-    local reasons, unknowns = {}, {}
+    local out = { reasons = {}, unknowns = {}, notes = {} }
 
+    -- Level ------------------------------------------------------------------------------
     if farm.minLevel then
-        if (char.level or 1) < farm.minLevel then
-            reasons[#reasons + 1] = string.format("needs level %d, you are %d",
-                farm.minLevel, char.level or 1)
+        local level = char.level or 1
+        if level < farm.minLevel then
+            out.level = dimension(F.INELIGIBLE,
+                string.format("needs level %d, you are %d", farm.minLevel, level))
+        else
+            out.level = dimension(F.ELIGIBLE,
+                string.format("level %d, needs %d", level, farm.minLevel))
         end
     else
-        unknowns[#unknowns + 1] = "no level requirement is stated"
+        out.level = dimension(F.UNKNOWN, "no level requirement is stated")
     end
 
-    if farm.profession then
+    -- Profession -------------------------------------------------------------------------
+    if not farm.profession then
+        out.profession = dimension(F.ELIGIBLE, "no profession is needed")
+    else
         local wanted = farm.profession.name
         local have
         for _, entry in ipairs(ns.Professions.Known(char)) do
             if entry.key == wanted then have = entry end
         end
-        if not have then
-            reasons[#reasons + 1] = string.format("needs %s", wanted)
+        local optional = farm.profession.optional and true or false
+        if not have and optional then
+            -- The source calls this profession optional: it changes the income, not the
+            -- access. Blocking on it would be a requirement no source states.
+            out.profession = dimension(F.ELIGIBLE, string.format(
+                "%s is optional here — %s", wanted,
+                farm.profession.note or "the source states it is not required"))
+        elseif not have then
+            out.profession = dimension(F.INELIGIBLE, string.format("needs %s", wanted))
         elseif farm.profession.skill and (have.rank or 0) < farm.profession.skill then
-            reasons[#reasons + 1] = string.format("needs %s %d, you have %d",
-                wanted, farm.profession.skill, have.rank or 0)
-        elseif not farm.profession.skill then
-            unknowns[#unknowns + 1] = string.format(
-                "%s is needed but no skill level is stated", wanted)
+            out.profession = dimension(F.INELIGIBLE, string.format("needs %s %d, you have %d",
+                wanted, farm.profession.skill, have.rank or 0))
+        elseif farm.profession.skill then
+            out.profession = dimension(F.ELIGIBLE, string.format("%s %d, needs %d",
+                wanted, have.rank or 0, farm.profession.skill))
+        else
+            -- The profession is learned. No skill level is stated, so nothing further can be
+            -- checked, but having it at all is confirmed.
+            out.profession = dimension(F.ELIGIBLE, string.format(
+                "%s %d, no skill level is stated by any source", wanted, have.rank or 0))
         end
     end
 
-    if farm.spec and role and farm.spec ~= role then
-        reasons[#reasons + 1] = string.format("written for %s, you are set to %s",
-            farm.spec, role)
-    end
-
-    -- A gear floor nobody states cannot be checked. Saying "ready" would be a claim the data
-    -- does not support.
-    if farm.minGear then
-        unknowns[#unknowns + 1] = "gear requirement is prose, not something the addon can check: "
-            .. farm.minGear
+    -- Specialisation ---------------------------------------------------------------------
+    if not farm.spec then
+        out.spec = dimension(F.ELIGIBLE, "written for no particular specialisation")
+    elseif not role then
+        out.spec = dimension(F.UNKNOWN, string.format(
+            "written for %s; your specialisation is not known yet", farm.spec))
+    elseif farm.spec == role then
+        out.spec = dimension(F.ELIGIBLE, string.format("written for %s, which you are", farm.spec))
     else
-        unknowns[#unknowns + 1] = "no gear requirement is stated by any source"
+        -- Recommended, not required: no source says another spec cannot run it.
+        out.spec = dimension(F.UNKNOWN, string.format(
+            "written for %s, you are %s — a recommendation, not a stated requirement",
+            farm.spec, role))
     end
 
-    if #reasons > 0 then return F.NOT_READY, reasons, unknowns end
-    if #unknowns > 0 then return F.UNKNOWN, reasons, unknowns end
-    return F.READY, reasons, unknowns
+    -- Equipment --------------------------------------------------------------------------
+    -- Always unknown today. A gear floor nobody states cannot be checked, and the addon has no
+    -- way to judge whether a character survives a pull.
+    if farm.minGear then
+        out.gear = dimension(F.UNKNOWN,
+            "gear requirement is prose, not something the addon can check: " .. farm.minGear)
+    else
+        out.gear = dimension(F.UNKNOWN, "no gear requirement is stated by any source")
+    end
+
+    -- Overall ----------------------------------------------------------------------------
+    -- Covers the requirements a source states. Equipment is deliberately excluded: folding a
+    -- permanent unknown into the verdict is what made "ready" unreachable.
+    local blocking = { out.level, out.profession }
+    local state = F.READY
+    for _, d in ipairs(blocking) do
+        if d.state == F.INELIGIBLE then state = F.NOT_READY
+        elseif d.state == F.UNKNOWN and state == F.READY then state = F.UNKNOWN end
+    end
+    out.overall = state
+
+    for _, d in ipairs({ out.level, out.profession, out.spec }) do
+        if d.state == F.INELIGIBLE then out.reasons[#out.reasons + 1] = d.reason
+        elseif d.state == F.UNKNOWN then out.unknowns[#out.unknowns + 1] = d.reason end
+    end
+    out.notes[#out.notes + 1] = out.gear.reason
+
+    return out
 end
 
---- Farms ranked for this character: runnable first, then by stated typical income.
+--- Farms ranked for this character. Runnable first, then by evidence strength, then by the
+--- stated typical figure. A price-checked range always outranks a guide figure.
 function F.Ranked(char, role)
     local out = {}
     for id, farm in pairs(ns.Data.Farms or {}) do
-        local state, reasons, unknowns = F.Readiness(char, farm, role)
+        local readiness = F.Readiness(char, farm, role)
+        local confidence = farm.income and farm.income.confidence or "UNAVAILABLE"
         out[#out + 1] = {
-            id = id, farm = farm, readiness = state,
-            reasons = reasons, unknowns = unknowns,
+            id = id, farm = farm,
+            readiness = readiness.overall,
+            dimensions = readiness,
+            reasons = readiness.reasons, unknowns = readiness.unknowns,
+            notes = readiness.notes,
+            confidence = confidence,
+            confidenceRank = F.CONFIDENCE_RANK[confidence] or 99,
             typical = farm.income and farm.income.typical or nil,
         }
     end
@@ -76,6 +154,9 @@ function F.Ranked(char, role)
     table.sort(out, function(a, b)
         if order[a.readiness] ~= order[b.readiness] then
             return order[a.readiness] < order[b.readiness]
+        end
+        if a.confidenceRank ~= b.confidenceRank then
+            return a.confidenceRank < b.confidenceRank
         end
         -- A stated figure outranks no figure, but never invents one for the comparison.
         local at, bt = a.typical or -1, b.typical or -1
@@ -86,8 +167,8 @@ function F.Ranked(char, role)
 end
 
 -- Session tracker ------------------------------------------------------------------------------
--- Manual Start / Stop / Reset. Reads only money and loot events, which are unrestricted.
--- It automates nothing: no combat, no movement, no looting, no selling.
+-- Manual Start / Stop / Reset. ns.Ledger watches money and bags through the client's own events;
+-- nothing is automated: no combat, no movement, no looting, no selling.
 
 local session
 
@@ -100,95 +181,121 @@ function F.Active()
     return session
 end
 
-function F.Start(label)
+function F.Start(label, farmID)
     if session then return nil, "a session is already running" end
-    local money = ns.Restrictions.Safe(GetMoney and GetMoney())
-    if money == nil then return nil, "your money could not be read" end
+    local ok, why = ns.Ledger.Begin()
+    if not ok then return nil, why end
     session = {
         label = label and label ~= "" and label or "session",
-        startedAt = time(), startMoney = money,
-        loot = {}, realized = 0, repairs = 0, consumed = 0,
+        farm = farmID,
+        startedAt = time(),
     }
     return session
 end
 
---- Record looted items. Called from the loot event, never by polling.
-function F.RecordLoot(itemID, quantity)
-    if not session or not itemID then return end
-    session.loot[itemID] = (session.loot[itemID] or 0) + (quantity or 1)
-end
-
---- Record a repair or a consumable purchase, so net is not just gross.
-function F.RecordCost(kind, copper)
-    if not session or not copper or copper <= 0 then return end
-    if kind == "repair" then
-        session.repairs = session.repairs + copper
-    else
-        session.consumed = session.consumed + copper
+--- How much of what is still in the bags this session can claim.
+-- Conservative attribution: a stack the character already owned before the session is not
+-- session loot, and loot that has since been sold shows in the wallet, not here. So the claim is
+-- min(looted during the session, held now minus held at the start) (review finding RC1-P1-1).
+function F.SessionInventory()
+    if not session then return {} end
+    local totals = ns.Ledger.Totals()
+    if not totals or not totals.bags or not totals.baselineBags then return {} end
+    local farmed = ns.Ledger.FarmedItems()
+    local out = {}
+    for itemID, looted in pairs(farmed) do
+        local held = totals.bags[itemID] or 0
+        local baseline = totals.baselineBags[itemID] or 0
+        local attributable = math.min(looted, math.max(held - baseline, 0))
+        if attributable > 0 then out[itemID] = attributable end
     end
-end
-
---- Market value of what is still in the bags from this session.
--- Kept apart from realised gold so selling looted items cannot be counted twice: the money
--- delta already contains the sale, and this figure only ever covers items still held.
-function F.InventoryValue(char)
-    if not session then return 0, 0 end
-    local value, unpriced = 0, 0
-    for itemID, quantity in pairs(session.loot) do
-        local held = (char and char.bags and char.bags[itemID]) or 0
-        local counted = math.min(held, quantity)
-        if counted > 0 then
-            local consumable = ns.Data.Consumables and ns.Data.Consumables[itemID]
-            local price = consumable and consumable.marketCopper or nil
-            if price then
-                value = value + price * counted
-            else
-                unpriced = unpriced + counted
-            end
-        end
-    end
-    return value, unpriced
+    return out
 end
 
 --- The running totals. Returns nil when no session is active.
-function F.Summary(char)
+-- Every field is named for what it is. `netCash` is net cash movement and already includes
+-- everything spent during the session, so no expense is subtracted from it again.
+function F.Summary()
     if not session then return nil end
-    local money = ns.Restrictions.Safe(GetMoney and GetMoney())
+    local totals = ns.Ledger.Totals()
+    if not totals then return nil end
+
     local elapsed = math.max(time() - session.startedAt, 1)
-    local realized = money and (money - session.startMoney) or nil
-    local held, unpriced = F.InventoryValue(char)
-    local costs = session.repairs + session.consumed
     local hours = elapsed / 3600
+    local inventory = F.SessionInventory()
+    local valued = ns.Prices.Value(inventory)
 
     local lootCount = 0
-    for _, quantity in pairs(session.loot) do lootCount = lootCount + quantity end
+    for _, count in pairs(ns.Ledger.FarmedItems()) do lootCount = lootCount + count end
 
-    return {
-        label = session.label, elapsed = elapsed, lootCount = lootCount,
-        realized = realized, heldValue = held, unpricedItems = unpriced,
-        repairs = session.repairs, consumed = session.consumed,
-        -- Gross is realised money only. Estimated adds the value of what is still held, and
-        -- is labelled an estimate precisely because it has not been sold.
-        grossPerHour = realized and (realized / hours) or nil,
-        netPerHour = realized and ((realized - costs) / hours) or nil,
-        estimatedPerHour = realized and ((realized - costs + held) / hours) or nil,
+    local summary = {
+        label = session.label, farm = session.farm,
+        elapsed = elapsed, lootCount = lootCount,
+
+        -- Cash, as observed.
+        startMoney = totals.startMoney,
+        endMoney = totals.endMoney,
+        netCash = totals.netCash,
+
+        -- Cash, classified by the window that was open when it moved.
+        lootCoin = totals.lootCoin,
+        vendorIn = totals.vendorIn,
+        -- Repairs and purchases are both money spent at a vendor. No event distinguishes them,
+        -- so no repair figure is reported.
+        vendorOut = totals.vendorOut,
+        taxiOut = totals.taxiOut,
+        attributableRevenue = totals.attributableRevenue,
+        recordedExpenses = totals.recordedExpenses,
+        nonFarmingIn = totals.nonFarmingIn,
+        nonFarmingOut = totals.nonFarmingOut,
+        unclassifiedIn = totals.unclassifiedIn,
+        unclassifiedOut = totals.unclassifiedOut,
+        unclassifiedMovements = totals.unclassifiedMovements,
+
+        -- Unsold loot. An estimate, kept entirely apart from realised cash.
+        inventoryCount = ns.Util.Count(inventory),
+        inventoryMarketValue = valued.marketValue,
+        inventoryVendorValue = valued.vendorValue,
+        inventoryValue = valued.total,
+        inventoryPriceDate = valued.retrieved,
+        unpricedItems = valued.unpricedItems,
+        unpricedIDs = valued.unpriced,
+
+        -- Net cash plus unsold loot. An estimate because the loot has not been sold.
+        estimatedProfit = totals.netCash + valued.total,
+
+        moneyReadable = totals.moneyReadable,
+        bagsReadable = totals.bagsReadable,
     }
+
+    summary.netCashPerHour = totals.netCash / hours
+    summary.attributablePerHour = totals.attributableRevenue / hours
+    summary.estimatedProfitPerHour = summary.estimatedProfit / hours
+    return summary
 end
 
-function F.Stop(char)
+function F.Stop()
     if not session then return nil, "no session is running" end
-    local summary = F.Summary(char)
+    local summary = F.Summary()
+    if not summary then
+        session = nil
+        ns.Ledger.End()
+        return nil, "the session could not be summarised"
+    end
     summary.stoppedAt = time()
-    summary.farm = session.farm
+    -- The per-item tables are not kept: a history row needs the figures, not the loot list.
+    summary.unpricedIDs = nil
     local saved = store()
     saved[#saved + 1] = summary
     while #saved > 20 do table.remove(saved, 1) end
     session = nil
+    ns.Ledger.End()
     return summary
 end
 
 function F.Reset()
     session = nil
+    ns.Ledger.End()
 end
 
 function F.History()

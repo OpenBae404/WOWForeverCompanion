@@ -133,6 +133,75 @@ Blizzard policy text could not be retrieved without logging in.
 
 ## [Unreleased] — working toward v0.2.0
 
+### Fixed (round 10 — the session tracker, and three figures that claimed too much)
+- **The session tracker was wired to nothing** (RC1-P0-1). `RecordLoot` and `RecordCost` were
+  defined and never called, and no file registered a loot or money event, so a session measured
+  elapsed time and a wallet delta and nothing else — and because nothing wrote to `session.loot`,
+  the "still in bags" figure was structurally zero. `Modules/Ledger.lua` now observes. It
+  registers every candidate event through `pcall`, because the event list for interface 16001 is
+  not documented anywhere citable, and reports which the client **accepted**, which it
+  **refused** and which have **fired**. A tracker showing zeroes because nothing is wired now
+  looks nothing like one showing zeroes because nothing moved. Loot is captured by diffing bag
+  contents, not by parsing chat, so it is locale-independent.
+- **Expenses were subtracted from a figure that already contained them** (RC1-P0-2). Realised
+  gold was current money minus starting money, which includes everything spent; repairs and
+  purchases were then subtracted from it again. The accounting model is now explicit — start
+  money, end money, net cash movement, coin looted, taken at a vendor, spent at a vendor, travel,
+  attributable farming revenue, recorded expenses, mail/trade/auction, unclassified, unsold loot,
+  estimated economic profit — and a wallet delta is never called gross revenue. Two tests guard
+  the arithmetic: `netCash == endMoney - startMoney`, and every classified bucket sums back to
+  the wallet delta.
+- **Repairs are no longer reported as a figure of their own.** Money spent at a vendor covers
+  both a repair and a purchase and no client event distinguishes them, so the bucket is called
+  "spent at a vendor" and the panel says why there is no repair line. The reviewer asked for a
+  repair figure; inventing a classification is the one thing this project must not do.
+- **Inventory valuation could double-count, and priced almost nothing** (RC1-P1-1). The old
+  `min(bag count, session loot)` claimed 10 as unsold loot in the reviewer's own example — hold
+  20, loot 10, sell 10, end at 20 — although the sale was already in the wallet. A bag baseline
+  is taken at session start and attribution is now `min(looted, held now − held at start)`, which
+  gives 0 there. `Modules/Prices.lua` is the single price lookup: a cited market price where a
+  source published one, otherwise the **vendor sell price read from the client**, otherwise
+  unpriced and counted as unpriced. Every farm in the dataset produces leather, silk or ore and
+  not one of those has a consumables row, so the entire output of the advisor used to value at
+  zero. The two kinds of price are never summed into one unlabelled figure.
+- **The READY state was unreachable** (RC1-P1-2). `Readiness` appended a gear unknown whether or
+  not a gear requirement existed, and any unknown forced the verdict to unknown. Readiness is now
+  reported per dimension — level, profession, specialisation, combat readiness — each with its own
+  state and reason. The overall verdict covers the requirements a source states; combat readiness
+  sits beside it and stays **unknown**, because no source states a gear floor and no addon can
+  judge whether a character survives a pull.
+- **A specialisation is a recommendation, not a requirement.** No source states that another spec
+  cannot run a method, so a mismatch is a note and never blocks, and the reason string says so.
+- **Readiness is judged against the active specialisation** from the talent tree, not against the
+  gear-planning profile selected in the Gear tab.
+- **An optional profession no longer blocks.** The BRD farm's Enchanting requirement is marked
+  optional in the data because the source states it affects the income, not the access.
+  `validate_farming` fails the build if an optional profession carries no note saying why.
+- **"No upgrade found" was counted as "you own the best item"** (RC1-P1-3). `Gear.SlotTargetState`
+  returns one of six states — target equipped, target owned, target missing, blocked, unknown,
+  not applicable — and the segmented bar colours each slot by state. The denominator counts only
+  slots where a target is actually known; a blocked off hand and a slot with no data are reported
+  as "undetermined" rather than as progress.
+- **Ranking puts evidence before figures.** A price-checked range outranks a commercial-guide
+  figure, never the reverse.
+
+### Added (round 10)
+- `Modules/Ledger.lua`, `Modules/Prices.lua`, `Scanner.ReadBags` as a public reading.
+- **Build identity** (RC1-P2). The TOC is `0.2.0-rc2` and carries `X-Build-Commit` and
+  `X-Build-Label`. `tools/package.sh <label>` stamps the real short commit — plus `-dirty` when
+  the tree differs — into the copy it zips, and never touches the tree, so a working copy
+  honestly reads `unknown`. `ns.BuildID()` renders `version+commit (label)`, and `/fc debug` and
+  `/fc export` both lead with it. `/fc debug` also reports the accepted, refused and fired
+  session events and which item-info shape the price lookup found.
+- 40 English and 48 German strings for the new accounting, readiness and target-state lines.
+
+### Tests (round 10)
+70 pipeline tests and **709** engine assertions. `test_farming.lua` drives `Ledger.Handle` with
+real event sequences — loot, vendor sale, repair, mail payout, an unexplained outflow, a negative
+net — rather than calling the recorders it used to call directly. The stub grew a mutable purse,
+real bag contents, vendor sell prices, and the ability to **refuse** an event name, so the
+refused-event path is covered offline.
+
 ### Added (round 9 — the interface and two functional modules)
 - **Two-column Character & Gear.** Left: the player's model with the equipment ring, a
   current/target toggle, gear score against the target, and a **segmented ownership bar** with

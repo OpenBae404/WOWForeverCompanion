@@ -128,3 +128,36 @@ T.nilish(G.ProfileFor("restoration", 1), "a level 1 character has no sourced pro
 -- A level 60 report runs on the published weights -------------------------------------------
 local sixtyRows = G.Report(sixty, "druid-restoration-60", { limit = 3 })
 T.ok(sixtyRows ~= nil and #sixtyRows > 0, "a level 60 report is produced")
+
+-- Target ownership is six states, not a boolean (review finding RC1-P1-3) --------------------
+-- "No upgrade was found" used to be counted as "you own the best item", so a slot with no data
+-- in the dataset and an off hand blocked by a two-hander both rendered as complete.
+local progress = G.TargetProgress(sixtyRows, sixty)
+T.eq(progress.slots, #sixtyRows, "every slot is classified")
+local sum = progress.counts[G.TARGET_EQUIPPED] + progress.counts[G.TARGET_OWNED]
+    + progress.counts[G.TARGET_MISSING] + progress.counts[G.TARGET_BLOCKED]
+    + progress.counts[G.TARGET_UNKNOWN] + progress.counts[G.TARGET_NA]
+T.eq(sum, progress.slots, "into exactly one state each")
+T.eq(progress.decided, progress.equipped + progress.owned + progress.missing,
+    "the denominator counts only slots where a target is actually known")
+
+-- A blocked slot is never progress.
+T.eq(G.SlotTargetState({ slot = { id = 17 }, blocked = "two-hander", acquire = {} }, sixty),
+    G.TARGET_BLOCKED, "an off hand a two-hander blocked is blocked, not complete")
+-- A slot with no scored candidate is unknown, never progress.
+T.eq(G.SlotTargetState({ slot = { id = 5 }, acquire = {} }, sixty),
+    G.TARGET_UNKNOWN, "a slot with nothing in the dataset is unknown, not complete")
+-- Equipping the target is the only thing that counts as equipped.
+T.eq(G.SlotTargetState({ slot = { id = 5 }, equippedID = 777, acquire = {},
+    best = { itemID = 777 } }, sixty), G.TARGET_EQUIPPED, "the target equipped is equipped")
+T.eq(G.SlotTargetState({ slot = { id = 5 }, equippedID = 1, acquire = {},
+    best = { itemID = 777, owned = true } }, sixty), G.TARGET_OWNED, "owned but not worn")
+T.eq(G.SlotTargetState({ slot = { id = 5 }, equippedID = 1, acquire = {},
+    best = { itemID = 777 } }, sixty), G.TARGET_MISSING, "not owned is still to acquire")
+
+local blockedCount = 0
+for _, row in ipairs(sixtyRows) do if row.blocked then blockedCount = blockedCount + 1 end end
+if blockedCount > 0 then
+    T.ok(progress.counts[G.TARGET_BLOCKED] == blockedCount,
+        "a blocked slot in a real report lands in the blocked bucket")
+end

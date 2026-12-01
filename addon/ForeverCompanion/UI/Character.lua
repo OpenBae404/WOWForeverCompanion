@@ -162,15 +162,16 @@ UI.drawers.character = function(content)
         end
     end
 
-    -- Gear score and ownership progress.
-    local currentScore, targetScore, owned, total = 0, 0, 0, 0
+    -- Gear score and target ownership.
+    local currentScore, targetScore = 0, 0
     for _, row in ipairs(rows or {}) do
-        total = total + 1
         currentScore = currentScore + (row.equippedScore or 0)
         local pick = row.ownedUpgrade or row.acquire[1]
         targetScore = targetScore + (pick and pick.score or row.equippedScore or 0)
-        if not pick then owned = owned + 1 end
     end
+    -- "No upgrade found" is not "you own the best item": a slot with no data, and an off hand a
+    -- two-hander blocked, used to be counted as complete here (review finding RC1-P1-3).
+    local progress = ns.Gear.TargetProgress(rows, char)
 
     local scoreText = W.FontString(left, T.FONT_HEADER)
     scoreText:SetPoint("TOP", area, "BOTTOM", 0, -56)
@@ -181,25 +182,36 @@ UI.drawers.character = function(content)
     scoreSub:SetText(rows and string.format(L.SCORE_VS_TARGET, targetScore,
         targetScore - currentScore) or "")
 
-    -- Segmented ownership bar: one segment per slot.
+    -- Segmented target bar: one segment per slot, one colour per target state.
+    local STATE_COLOR = {
+        [ns.Gear.TARGET_EQUIPPED] = "good",
+        [ns.Gear.TARGET_OWNED]    = "warn",
+        [ns.Gear.TARGET_MISSING]  = "row",
+        [ns.Gear.TARGET_BLOCKED]  = "goldDim",
+        [ns.Gear.TARGET_UNKNOWN]  = "panelAlt",
+        [ns.Gear.TARGET_NA]       = "panelAlt",
+    }
+    local total = progress.slots
     local barHolder = CreateFrame("Frame", nil, left)
     barHolder:SetPoint("TOP", scoreSub, "BOTTOM", 0, -6)
     barHolder:SetSize(leftWidth - 30, 12)
     if total > 0 then
         local segment = (barHolder:GetWidth() - (total - 1) * 2) / total
-        for index, row in ipairs(rows or {}) do
+        for index = 1, total do
             local cell = barHolder:CreateTexture(nil, "ARTWORK")
             cell:SetSize(segment, 12)
             cell:SetPoint("LEFT", (index - 1) * (segment + 2), 0)
-            local pick = row.ownedUpgrade or row.acquire[1]
-            local c = (not pick) and T.COLOR.good
-                or (pick.owned and T.COLOR.warn or T.COLOR.row)
+            local c = T.COLOR[STATE_COLOR[progress.states[index]] or "panelAlt"]
             cell:SetColorTexture(c[1], c[2], c[3], 0.95)
         end
     end
     local barLabel = W.FontString(left, T.FONT_DISABLED, "textDim")
     barLabel:SetPoint("TOP", barHolder, "BOTTOM", 0, -3)
-    barLabel:SetText(string.format(L.SLOTS_AT_BEST_SHORT, owned, total))
+    barLabel:SetText(string.format(L.TARGETS_EQUIPPED, progress.equipped, progress.decided))
+    local barSub = W.FontString(left, T.FONT_DISABLED, "textDim")
+    barSub:SetPoint("TOP", barLabel, "BOTTOM", 0, -2)
+    barSub:SetText(string.format(L.TARGETS_BREAKDOWN,
+        progress.owned, progress.missing, progress.undetermined))
 
     -- RIGHT COLUMN ---------------------------------------------------------------------
     local right = CreateFrame("Frame", nil, board)

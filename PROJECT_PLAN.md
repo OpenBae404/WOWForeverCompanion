@@ -74,16 +74,21 @@ current-content correctness; multi-specialisation support. **Not met yet.** Prog
 | D11 | Automatic talent recognition by verified node id | **done for Druid** — all 52 nodes mapped from a live dump; locale-independent; Feral cat/bear from published keystones at community confidence |
 | D16 | A Feral dump, to verify the cat/bear split | **awaiting one dump while you are in a Feral spec** |
 | D12 | Equipped items that cannot be read | **not started** — needs `C_Item.RequestLoadItemDataByID` warming |
-| U1 | Two-column layout, model and score left, actions right | **not started** — the biggest remaining UI gap |
-| U2 | "BiS owned" progress with a segmented bar | **not started** |
+| U1 | Two-column layout, model and score left, actions right | **done** (round 9) |
+| U2 | "BiS owned" progress with a segmented bar | **done** (round 9), **corrected** round 10 (RC1-P1-3): six target states, and only slots with a known target count toward the total |
 | U3 | Expandable detail rows | widget exists, unused |
 | U4 | Resizable window | **not started** |
-| F1 | Gold farming module with evidence | **not started** — needs farm data |
+| F1 | Gold farming module with evidence | **done** (round 9); session tracker **rebuilt** round 10 (RC1-P0-1, RC1-P0-2) on event-driven observation and an explicit accounting model |
 | F2 | Professions and crafting advisor | **partial** — 2,310 recipes ingested (592 Leatherworking, 132 Cooking, 32 First Aid); craftable upgrades per role working. Reagents, skill levels and recipe sources still absent and reported as such |
 | F5 | Known-recipe scanning from the trade skill window | **not started** — `Knows()` is three-state and reports unknown until scanned |
-| F3 | Consumables and enchants | **not started** — needs both datasets |
-| F4 | Talent builds per role | **blocked** on D11 |
+| F3 | Consumables and enchants | **done** (round 8) |
+| F4 | Talent builds per role | **done** (round 9) — four published builds, each reconciling to exactly 51 points against the live tree |
 | P1 | Memory: 45.5 MB live baseline | **not started** — candidate indexing and lazy data loading |
+| D17 | Market prices for raw materials | **blocked** — no Forever auction endpoint and no scan data. The vendor sell price read from the client is used as a labelled floor instead (round 10) |
+| D18 | Separating a repair from a vendor purchase | **blocked** — no client event distinguishes them; reported as "spent at a vendor" |
+| B1 | Build identity in every diagnostic | **done** (round 10, RC1-P2) — `tools/package.sh` stamps the commit; `/fc debug` and `/fc export` lead with it |
+| F6 | Progression planner: one "what should I do next?" view | **next increment** — the reviewer's own first priority |
+| D11b | Which session events this client accepts | **probed at runtime** — `/fc debug` reports accepted, refused and fired; nothing is assumed |
 
 The order is deliberate: eligibility and phase correctness first, because a beautiful interface
 over wrong recommendations is worse than a plain one over right ones.

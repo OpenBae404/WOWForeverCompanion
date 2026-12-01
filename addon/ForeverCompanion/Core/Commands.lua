@@ -8,7 +8,8 @@ end
 
 local function debugReport()
     local manifest = ns.Data and ns.Data.Manifest
-    say(string.format("version %s, client %s, project %s", ns.VERSION,
+    -- The exact build, so a screenshot or a log can be matched to a commit.
+    say(string.format("build %s, client %s, project %s", ns.BuildID(),
         select(2, GetBuildInfo()), ns.IS_FOREVER and "Forever" or "NOT Forever"))
     if manifest then
         say(string.format("data build %s, phase %s", manifest.clientBuild,
@@ -19,6 +20,21 @@ local function debugReport()
     end
     local restricted, kind = ns.Restrictions.AnyActive()
     say("restriction active: " .. tostring(restricted) .. " " .. tostring(kind))
+    -- Which session events this client accepted, and whether any have fired. A tracker showing
+    -- zeroes because nothing is wired looks nothing like one showing zeroes because nothing moved.
+    local ledger = ns.Ledger.Report()
+    if not ledger.wired then
+        say("session events: not wired yet (no session has been started)")
+    else
+        say("session events accepted: " .. (#ledger.accepted > 0
+            and table.concat(ledger.accepted, ", ") or "none"))
+        if #ledger.refused > 0 then
+            say("session events REFUSED by this client: " .. table.concat(ledger.refused, ", "))
+        end
+        say("session events fired: " .. (#ledger.fired > 0
+            and table.concat(ledger.fired, ", ") or "none"))
+    end
+    say("item price shape: " .. ns.Prices.Shape())
     local char = ns.Char()
     if char and char.scanned then
         local profileID, reason = ns.Role.Infer(char)
@@ -157,13 +173,21 @@ handlers.export = function()
     local role, reason = ns.Role.Infer(char or {})
     local profileID, status = ns.Gear.ProfileFor(role, char and char.level or 1)
     local lines = {
-        "ForeverCompanion " .. ns.VERSION,
+        "ForeverCompanion " .. ns.BuildID(),
         "client " .. tostring(select(2, GetBuildInfo())) .. " interface "
             .. tostring(select(4, GetBuildInfo())),
         "project camelot=" .. tostring(ns.IS_FOREVER),
         "data build " .. tostring(manifest and manifest.clientBuild)
             .. " phase " .. tostring(manifest and manifest.currentPhase),
         ns.Restrictions.Describe(),
+        "price shape " .. ns.Prices.Shape(),
+        "session events " .. (function()
+            local r = ns.Ledger.Report()
+            if not r.wired then return "not wired" end
+            return string.format("accepted=%d refused=%s fired=%s", #r.accepted,
+                #r.refused > 0 and table.concat(r.refused, "/") or "none",
+                #r.fired > 0 and table.concat(r.fired, "/") or "none")
+        end)(),
         "role " .. tostring(role) .. " (" .. tostring(reason) .. ")",
         "profile " .. tostring(profileID) .. " (" .. tostring(status and status.reason) .. ")",
     }

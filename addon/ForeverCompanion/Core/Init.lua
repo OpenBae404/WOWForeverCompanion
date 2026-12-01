@@ -4,6 +4,22 @@ ns.ADDON = ADDON
 ns.VERSION = C_AddOns and C_AddOns.GetAddOnMetadata(ADDON, "Version") or "0.1.0"
 ns.DB_VERSION = 1
 
+-- Build identity. tools/package.sh stamps the commit and a label into the TOC, so a screenshot
+-- or a diagnostic export says exactly which tree it came from (review finding RC1-P2). An
+-- unstamped working copy reads "unknown", which is the honest answer for one.
+local function metadata(field, fallback)
+    local value = C_AddOns and C_AddOns.GetAddOnMetadata(ADDON, field)
+    if value == nil or value == "" then return fallback end
+    return value
+end
+ns.BUILD_COMMIT = metadata("X-Build-Commit", "unknown")
+ns.BUILD_LABEL = metadata("X-Build-Label", "dev")
+
+--- One line identifying this exact build, for /fc debug, /fc export and bug reports.
+function ns.BuildID()
+    return string.format("%s+%s (%s)", ns.VERSION, ns.BUILD_COMMIT, ns.BUILD_LABEL)
+end
+
 -- WoW Forever is a retail client with its own project id. Never test the interface number
 -- against a retail threshold: Forever answers 16001 and every such test picks the wrong path.
 ns.IS_FOREVER = WOW_PROJECT_ID ~= nil and WOW_PROJECT_CAMELOT ~= nil

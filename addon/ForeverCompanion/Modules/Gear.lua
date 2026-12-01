@@ -575,3 +575,62 @@ function G.ClassicDerivedCount(rows)
     end
     return count
 end
+
+-- Per-slot target ownership -------------------------------------------------------------------
+-- "No upgrade was found" and "you already own the target" are different facts, and the ownership
+-- bar used to count them as the same thing (review finding RC1-P1-3). A slot with no candidate
+-- in the dataset, and an off hand blocked by a two-hander, were both rendered as complete.
+
+G.TARGET_EQUIPPED   = "target-equipped"    -- the best item for the slot is on the character
+G.TARGET_OWNED      = "target-owned"       -- owned, in a bag or the bank, not equipped
+G.TARGET_MISSING    = "target-missing"     -- a target is known and not owned
+G.TARGET_BLOCKED    = "target-blocked"     -- the slot cannot be filled, e.g. a two-hander
+G.TARGET_UNKNOWN    = "target-unknown"     -- no candidate for this slot in the dataset
+G.TARGET_NA         = "target-na"          -- the character cannot use this slot at all
+
+--- Classify one row of G.Report against its target.
+-- Returns the state and the target candidate, which is nil for blocked, unknown and n/a.
+function G.SlotTargetState(row, char)
+    if row.blocked then return G.TARGET_BLOCKED, nil end
+
+    local target = row.best
+    if not target then
+        -- Nothing in the dataset fits, or nothing scored. Tell the two apart: a slot the
+        -- character has no proficiency for is not applicable, an empty dataset is unknown.
+        local wanted = ns.Util.INV_TYPES_FOR_SLOT[row.slot.id]
+        if not wanted then return G.TARGET_NA, nil end
+        return G.TARGET_UNKNOWN, nil
+    end
+
+    if row.equippedID and target.itemID == row.equippedID then
+        return G.TARGET_EQUIPPED, target
+    end
+    if target.owned then return G.TARGET_OWNED, target end
+    return G.TARGET_MISSING, target
+end
+
+--- Target ownership across every slot. Counts are kept apart so no bucket stands in for another.
+function G.TargetProgress(rows, char)
+    local counts = {
+        [G.TARGET_EQUIPPED] = 0, [G.TARGET_OWNED] = 0, [G.TARGET_MISSING] = 0,
+        [G.TARGET_BLOCKED] = 0, [G.TARGET_UNKNOWN] = 0, [G.TARGET_NA] = 0,
+    }
+    local states = {}
+    for index, row in ipairs(rows or {}) do
+        local state = G.SlotTargetState(row, char)
+        states[index] = state
+        counts[state] = counts[state] + 1
+    end
+    -- The denominator is the slots where a target is actually known. A slot with no data in it
+    -- is not progress and is not a shortfall either; it is reported on its own line.
+    local decided = counts[G.TARGET_EQUIPPED] + counts[G.TARGET_OWNED] + counts[G.TARGET_MISSING]
+    return {
+        states = states, counts = counts,
+        equipped = counts[G.TARGET_EQUIPPED],
+        owned = counts[G.TARGET_OWNED],
+        missing = counts[G.TARGET_MISSING],
+        undetermined = counts[G.TARGET_BLOCKED] + counts[G.TARGET_UNKNOWN] + counts[G.TARGET_NA],
+        decided = decided,
+        slots = #(rows or {}),
+    }
+end

@@ -99,6 +99,31 @@ Never build `name .. "-" .. GetRealmName()`.
 
 Lua 5.1. No `goto`, no integer division, no `bit32` (use `bit`).
 
+## Session events — probed at runtime, not assumed
+
+No event list for interface 16001 is published anywhere we could cite, and an unknown event name
+raises an error from `RegisterEvent`. So `Modules/Ledger.lua` registers each of these through
+`pcall` and records the outcome; `/fc debug` prints which the client accepted, which it refused
+and which have actually fired. None of them is **[OBS]** yet.
+
+| Event | Used for | Status |
+|---|---|---|
+| `PLAYER_MONEY` | the wallet delta | **[OPEN]** |
+| `BAG_UPDATE_DELAYED` | loot and inventory, by diffing bag contents | **[OPEN]** |
+| `MERCHANT_SHOW` / `MERCHANT_CLOSED` | money at a vendor; items bought there are not loot | **[OPEN]** |
+| `LOOT_OPENED` / `LOOT_CLOSED` | coin and items taken from a corpse | **[OPEN]** |
+| `MAIL_SHOW` / `MAIL_CLOSED` | auction payouts: cash movement, not farming revenue | **[OPEN]** |
+| `TRADE_SHOW` / `TRADE_CLOSED` | likewise | **[OPEN]** |
+| `AUCTION_HOUSE_SHOW` / `AUCTION_HOUSE_CLOSED` | likewise | **[OPEN]** |
+| `TAXIMAP_OPENED` / `TAXIMAP_CLOSED` | travel cost | **[OPEN]** |
+
+A movement with no window open lands in `unclassified` and is reported as such. **No event
+distinguishes a repair from a vendor purchase**, so the tracker reports "spent at a vendor" and
+never a repair figure.
+
+`CHAT_MSG_LOOT` is deliberately **not** used: it would mean parsing a localised string, which is
+the F012/F023 trap in a third form.
+
 ## Open items for us to verify in game
 
 - [OPEN] `C_Traits` shape for a Forever Druid: config IDs, tree IDs, node→talent mapping, and
@@ -109,3 +134,7 @@ Lua 5.1. No `goto`, no integer division, no `bit32` (use `bit`).
 - [OPEN] Whether `C_TradeSkillUI` enumerates unlearned recipes.
 - [OPEN] Talent-config import from an addon.
 - [OPEN] `RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")` behaviour (error vs popup vs silence).
+- [OPEN] Whether `C_Item.GetItemInfo` answers with a table or the classic tuple, and whether it
+  carries `sellPrice`. `Modules/Prices.lua` probes both shapes once and reports the winner in
+  `/fc debug`; until a live run says which, every vendor price is a maybe.
+- [OPEN] Which of the session events in the table above this client accepts.

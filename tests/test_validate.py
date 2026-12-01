@@ -205,3 +205,41 @@ def test_a_recipe_with_invented_detail_is_rejected():
     """No source for reagents has been ingested, so a value there is fabricated."""
     errors = validate.validate_recipes({1: _recipe(reagents=["Leather x4"])}, {})
     assert any("no source for it has been ingested" in e for e in errors)
+
+
+# Farming -------------------------------------------------------------------------------------
+
+def farm(**over):
+    rec = {
+        "name": "Winterspring frostsabers", "zone": "Winterspring", "kind": "open-world",
+        "minLevel": 55, "profession": {"name": "Skinning", "skill": None},
+        "spec": None, "loot": ["Frostsaber Leather"], "route": "grind loop",
+        "income": {"low": 29.8, "typical": 58.0, "high": 99.9,
+                   "confidence": "PRICE_CHECKED", "verdict": "True",
+                   "creatorClaim": "50 to 60 gold per hour"},
+        "prov": prov(confidence="COMMUNITY_ESTIMATE"),
+    }
+    rec.update(over)
+    return rec
+
+
+def meta():
+    return {"incomeConfidence": {"PRICE_CHECKED": "re-priced"},
+            "runCap": {"stated": "x"}, "gaps": [{"reason": "world buff timers"}]}
+
+
+def test_optional_profession_must_say_why():
+    """A profession marked optional changes the income, not the access. Saying so without
+    saying why would make the distinction unauditable, and the readiness check reads it."""
+    optional = farm(profession={"name": "Enchanting", "skill": None, "optional": True})
+    errors = validate.validate_farming({"brd": optional}, meta())
+    assert any("optional but no note" in e for e in errors)
+
+    documented = farm(profession={"name": "Enchanting", "skill": None, "optional": True,
+                                  "note": "Optional, but the income depends on disenchanting."})
+    assert validate.validate_farming({"brd": documented}, meta()) == []
+
+
+def test_income_figure_needs_a_quoted_claim():
+    bare = farm(income={"typical": 90.0, "confidence": "PRICE_CHECKED"})
+    assert validate.validate_farming({"x": bare}, meta()) != []

@@ -506,6 +506,147 @@ Structure and information design only; no code, asset or string was copied.
 | Level 36-54 and PvP profiles | declared gaps; blocked on sources |
 | Reading the Blizzard policy text | `BLIZZARD_COMPLIANCE.md` §2; needs an authenticated session |
 
+## Round 10 — internal RC1 review of `0058238`, 2026-12-01
+
+The reviewer read the runtime Lua files listed in the TOC and found four real defects plus one
+build-identity gap. All five are accepted. Three of them are the same mistake in different
+places: a figure was being presented as if something had measured it when nothing had.
+
+### RC1-P0-1 — the session tracker was wired to nothing
+- **Checkpoint:** C8
+- **Reviewer:** GPT, independent review
+- **Date:** 2026-12-01
+- **Claim:** `Farming.RecordLoot()` and `Farming.RecordCost()` are defined but have no callers
+  and no event registrations, so the tracker measured elapsed time and a wallet delta only.
+- **Reproduction:** `grep -rn "RecordLoot\|RecordCost" .` returned the two definitions and
+  nothing else. No file but `Core/Init.lua` and `Modules/Scanner.lua` called `RegisterEvent`.
+- **Evaluation:** correct, and worse than stated: because nothing ever wrote to `session.loot`,
+  `F.InventoryValue` always returned 0, so the "still in bags" figure was structurally zero and
+  the per-hour estimate silently equalled the wallet delta.
+- **Status:** accepted
+- **Action:** `Modules/Ledger.lua`. It registers every candidate event through `pcall`, because
+  the event list for interface 16001 is not documented anywhere we can cite, and records which
+  the client accepted, which it refused and which have fired. `/fc debug` and the farming panel
+  both report that, so a tracker showing zeroes because nothing is wired can be told apart from
+  one showing zeroes because nothing moved. Loot is captured by diffing bag contents rather than
+  by parsing `CHAT_MSG_LOOT`, which would be locale-dependent. `RecordLoot` and `RecordCost` are
+  deleted rather than wired: an accessor nobody calls is worse than no accessor.
+  `tests/lua/test_farming.lua` now drives `Ledger.Handle` with real event sequences — loot,
+  vendor sale, repair, mail, an unexplained outflow — instead of calling the recorders directly.
+
+### RC1-P0-2 — expenses were subtracted from a figure that already contained them
+- **Claim:** `F.Summary` computed realised gold as current money minus starting money, which
+  already includes everything spent, and then subtracted recorded repairs and purchases again.
+- **Reproduction:** `netPerHour = (realized - costs) / hours` where
+  `realized = money - session.startMoney`. A 100g sale followed by an 8g repair gave
+  `realized = 92g` and `net = 84g`.
+- **Evaluation:** correct. The naming carried the error: calling a wallet delta "gross" invited
+  exactly this mistake.
+- **Status:** accepted
+- **Action:** the accounting model is now explicit and every field is named for what it is:
+  `startMoney`, `endMoney`, `netCash`, `lootCoin`, `vendorIn`, `vendorOut`, `taxiOut`,
+  `attributableRevenue`, `recordedExpenses`, `nonFarmingIn/Out`, `unclassifiedIn/Out`,
+  `inventoryValue`, `estimatedProfit`. Nothing is called revenue unless a window said where it
+  came from, and no expense is subtracted from `netCash`. A test asserts the identity
+  `netCash == endMoney - startMoney` and a second asserts that every classified bucket sums back
+  to the wallet delta, so a lost or doubled figure fails the build. Repairs, vendor purchases,
+  mail income, an unrelated outflow and a negative net each have their own test.
+- **Accepted with one change:** the reviewer asked for a separate repair figure. **We do not
+  report one.** Money spent at a vendor covers both a repair and a purchase, and no client event
+  distinguishes them. The bucket is called "spent at a vendor" and the UI says why there is no
+  repair line. This follows the reviewer's own instruction not to invent a classification.
+
+### RC1-P1-1 — inventory valuation could double-count and priced almost nothing
+- **Claim:** `min(bag count, session loot count)` does not prevent double-counting when the
+  character already owned the same material, and the consumables table is the wrong price source
+  for leather, herbs, ore and cloth.
+- **Reproduction:** the reviewer's own example — hold 20, loot 10, sell 10, end at 20 — gave
+  `min(20, 10) = 10` counted as unsold session loot although the sale was already in the wallet.
+- **Evaluation:** both halves correct. The price half was the larger problem: every farm in the
+  dataset produces leather, silk or ore, and not one of those has a row in the consumables
+  table, so the entire output of the advisor valued at zero.
+- **Status:** accepted
+- **Action:** a bag baseline is taken when the session starts, and attribution is
+  `min(looted during the session, held now − held at the start)`, which gives 0 for the
+  reviewer's example. `Modules/Prices.lua` is now the single price lookup: a cited market price
+  where a source published one, otherwise the vendor sell price read from the client itself,
+  otherwise unpriced and counted as unpriced. The two kinds are never summed into one unlabelled
+  figure — the panel shows "market · vendor floor" with the retrieval date, and says plainly
+  that a vendor price is a floor, not a market price. `Scanner.ReadBags` is public so the ledger
+  takes its own reading at summary and stop time rather than using a stale scan.
+- **Note on what is still missing:** there is no citable market-price source for raw materials
+  on Forever. No auction endpoint exists and the client exposes no auction data outside a live
+  scan (`API_COMPATIBILITY.md`). The vendor floor is a real number read from the client, and it
+  is labelled as a floor. We did not invent market prices to fill the gap.
+
+### RC1-P1-2 — the READY state was unreachable
+- **Claim:** `F.Readiness` always appended a gear-related unknown whether or not `minGear`
+  existed, so no farm could ever read ready.
+- **Reproduction:** the `else` branch at `Modules/Farming.lua:56` appended
+  "no gear requirement is stated by any source" unconditionally, and `#unknowns > 0` then forced
+  `UNKNOWN`.
+- **Evaluation:** correct, and the cause was a category error on our side: a permanent unknown
+  was being folded into a verdict about requirements.
+- **Status:** accepted
+- **Action:** readiness is now reported per dimension — level, profession, specialisation and
+  combat readiness — each with its own three-state answer and its own reason. The overall verdict
+  covers the requirements a source states; combat readiness is reported beside it and stays
+  unknown, because no source states a gear floor and the addon cannot judge whether a character
+  survives a pull. A level 60 skinner now reads "stated requirements met" with
+  "Combat readiness: unknown" underneath, which is both true.
+- **Two further changes the finding led to:**
+  - A specialisation is a **recommendation, not a requirement.** No source states that another
+    spec cannot run a method, so a mismatch is a note and never blocks. The reason string says
+    so in those words.
+  - Readiness is judged against the **active** specialisation from `Role.Infer`, not against the
+    gear-planning profile selected in the Gear tab, as the reviewer asked.
+  - An **optional** profession no longer blocks. The BRD farm's Enchanting requirement is marked
+    `"optional": true` in `farming.json` because the source states it affects the income, not the
+    access; `validate_farming` now fails the build if an optional profession carries no note
+    saying why, so the distinction stays auditable.
+  - Ranking puts evidence strength before figures: a price-checked range outranks a
+    commercial-guide figure, never the reverse.
+
+### RC1-P1-3 — "no upgrade found" was counted as "you own the best item"
+- **Claim:** `UI/Character.lua` incremented the completed-slot count whenever no upgrade
+  candidate existed, which conflates owning the target with having no data and with a blocked
+  slot.
+- **Reproduction:** `if not pick then owned = owned + 1 end`, where `pick` is nil for an empty
+  dataset and for an off hand that `ResolveConflicts` blocked behind a two-hander.
+- **Evaluation:** correct.
+- **Status:** accepted
+- **Action:** `Gear.SlotTargetState` returns one of six states — target equipped, target owned,
+  target missing, blocked, unknown, not applicable — and `Gear.TargetProgress` counts them
+  separately. The bar colours each segment by state and the denominator counts only the slots
+  where a target is actually known; blocked and unknown slots are reported on their own line as
+  "undetermined". Tests assert the states partition the slots exactly and that a blocked off hand
+  and an empty slot are never progress.
+
+### RC1-P2 — the build could not be identified
+- **Claim:** the reviewed TOC still said `0.1.0-alpha.3-diag1`; every internal build needs a
+  distinct identifier and the exact commit in `/fc debug` and `/fc export`.
+- **Status:** accepted
+- **Action:** the TOC is `0.2.0-rc2` and carries `X-Build-Commit` and `X-Build-Label`.
+  `tools/package.sh <label>` stamps the real short commit into the copy it zips — appending
+  `-dirty` when the working tree differs — and leaves the tree alone, so a working copy honestly
+  reads `unknown`. `ns.BuildID()` renders `version+commit (label)` and both `/fc debug` and
+  `/fc export` lead with it. `/fc debug` also reports which session events the client accepted,
+  refused and fired, and which item-info shape the price lookup found.
+
+### Round 10 — deferred, with where it goes
+
+| Item | Where it goes |
+|---|---|
+| Progression planner integration | next increment; the reviewer's own first priority |
+| Dungeon overview and dungeon priorities | `PROJECT_PLAN.md` v0.2.0 backlog D11 |
+| Recipe materials and recipe sources | blocked: no source ingested; `validate_recipes` enforces the gap |
+| Known-recipe scanning | `PROJECT_PLAN.md` F5 |
+| Reputation advisor, shopping and material lists | `PROJECT_PLAN.md` D6, U5 |
+| Independent ForeverDB BiS cross-validation | `PROJECT_PLAN.md` D10 |
+| Complete-set optimisation and acquisition prerequisites | `PROJECT_PLAN.md` D7, D8; needs item-set ingestion |
+| Separating a repair from a vendor purchase | blocked: no client event distinguishes them |
+| Market prices for raw materials | blocked: no Forever auction endpoint, no scan data |
+
 <!--
 Template — copy for each finding:
 

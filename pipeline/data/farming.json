@@ -81,7 +81,7 @@
       "zone": "Blackrock Depths",
       "kind": "solo-dungeon",
       "minLevel": 60,
-      "profession": {"name": "Enchanting", "skill": null,
+      "profession": {"name": "Enchanting", "skill": null, "optional": true,
                      "note": "Optional, but the income figure depends on disenchanting."},
       "spec": "feral-tank",
       "talents": "Feral Instinct 3/3, Brutal Impact 2/2, Lacerate with Rend and Tear 5/5, Natural Reaction, Natural Instinct",
