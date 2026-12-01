@@ -6,7 +6,7 @@ what is assumed, and what has actually been tested — including what has *not*.
 **Repository:** <https://github.com/OpenBae404/ForeverCompanion> (private)
 **First live test done 2026-12-01** — the addon loads and runs on build `71139`. Two P0 defects
 found that offline testing could not see. See `docs/live-tests/2026-12-01-alpha1.md`.
-**Last updated:** 2026-12-01 · **Branch:** `main` · **Release:** `v0.1.0-alpha.2` (pre-release)
+**Last updated:** 2026-12-01 · **Branch:** `main` · **Release:** `v0.1.0-alpha.3` (pre-release)
 **Phase:** 2 (functional MVP), alpha.2, **partially verified in game**
 
 Reproduce every claim in §8 with `./tools/check.sh`. CI runs the same script on every push and
@@ -15,6 +15,17 @@ pull request, so the Actions tab is an independent record of the test results be
 ---
 
 ## 0. Since the last handoff
+
+**Round 3 — interface overhaul (alpha.3).** A design system (`UI/Theme.lua`, `UI/Widgets.lua`),
+a navigation shell with all fourteen planned modules, the Character & Gear panel with a
+feature-detected 3D model and slot ring, a gear planner with thirteen counted filters and saved
+lists, and progression, professions and settings panels. Filter and list logic live in
+`Modules/` as pure functions so they are unit-tested: 247 engine assertions now, up from 181.
+Seven modules have no data yet and say exactly which dataset they are waiting for.
+See `UI_DESIGN.md`. Compliance re-audited for the new widget and item APIs
+(`BLIZZARD_COMPLIANCE.md` §3a); `C_EquipmentSet` is deliberately unused because it can change
+what the player wears.
+
 
 **Round 2 — the first live test happened.** The addon initialised, rendered, loaded all eleven
 data modules, scanned a level 60 deDE Skyborne Druid and produced recommendations. Four findings,
@@ -144,7 +155,9 @@ Full list with rationale in `PROJECT_PLAN.md` §Decisions. The load-bearing ones
 | No stat caps or diminishing returns | medium | Linear scoring overvalues hit near its cap. |
 | `gblaku/wow-forever-kb` has no licence | medium, legal | Fine for development; must be resolved before any public release. See `THIRD_PARTY_NOTICES.md`. |
 | Bank contents stale/unread | medium | See §3. |
-| `UI/` has no automated test | medium | A UI stub was judged not worth its cost at this stage; the UI is syntax-checked only. |
+| `UI/` panels have no automated test | medium | The filter and saved-list logic is unit-tested in `Modules/`; the panels themselves are syntax-checked only. A frame-level stub was judged not worth its cost. |
+| Seven modules are stubs | high, by design | Dungeons, gold farming, recipes, talents, consumables, enchants, reputation and shopping. Each names the dataset it needs. `UI_DESIGN.md` has the inventory. |
+| The 3D model is unverified in game | medium | Widget types cannot be confirmed from an API dump. It is feature-detected and falls back to a grid, but neither path has been seen running. |
 | `INV_TYPES_FOR_SLOT` is hand-written | medium | The inventory-type → slot map was written from retail knowledge, not read from the client. A wrong entry silently drops or misplaces candidates. **Worth reviewing.** |
 | Ring and trinket slots are scored independently | low | Slot 11 and 12 can both recommend the same item; unique-equipped is stored but not yet enforced across slots. |
 | deDE is partial | low | Missing keys fall back to enUS; an untranslated key renders `[KEY]`. |
@@ -193,7 +206,7 @@ Marked so a reviewer can attack them in priority order.
 | Lua syntax gate (`luajit -bl`, every file) | **pass** |
 | pipeline tests (`pytest`) | **pass** — 52 tests |
 | data validation (`cli verify`) | **pass** — 6,782 / 4,851 / 39,450 rows |
-| addon engine tests (`luajit tests/lua/run.lua`) | **pass** — 181 assertions against the real generated dataset |
+| addon engine tests (`luajit tests/lua/run.lua`) | **pass** — 247 assertions against the real generated dataset |
 | CI (`.github/workflows/checks.yml`) | **pass** on `main` — the same script as locally, on a fresh clone |
 | **in-game smoke tests** | **partially run, 2026-12-01.** Load, UI, scan, dataset, recommendations, slash commands and restriction detection confirmed on build `71139`. SavedVariables persistence, inventory accuracy, automatic role inference, combat behaviour, bank, tooltips and performance remain open. |
 | UI rendering | **not tested.** Syntax-checked only. |

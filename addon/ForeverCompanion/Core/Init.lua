@@ -16,8 +16,10 @@ local defaults = {
         showClassicDerived = true,
         weightOverrides = {},
         roleChoice = nil,
+        uiScale = 1,
     },
     chars = {},
+    lists = {},
 }
 
 local function mergeDefaults(target, source)

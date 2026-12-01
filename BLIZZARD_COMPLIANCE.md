@@ -56,6 +56,27 @@ in its code coverage.
 | Source readable and unobfuscated | **Pass.** Plain commented Lua. The compliance check fails on escaped byte sequences, and the generated `Data/*.lua` files are deterministic sorted tables regenerable from `pipeline/`. |
 | Alpha distributes only conventional addon files | **Pass.** The release ZIP contains one folder, `ForeverCompanion/`, holding `.toc`, `.lua` and one `.tga`, to be extracted into `Interface/AddOns`. |
 
+## 3a. Re-audit after the interface overhaul (2026-12-01)
+
+The new presentation layer adds widget and item APIs. Each was checked against the captured
+Forever API surface and against the rules in §3.
+
+| API now used | Why it is fine |
+|---|---|
+| `C_Item.GetItemQualityColor`, `GetItemIconByID`, `GetItemInfoInstant` | read-only item display. Used *because* the old globals are absent on Forever. |
+| `CreateFrame("DressUpModel"/"PlayerModel")`, `SetUnit("player")`, `SetRotation`, `SetPortraitZoom` | a read-only display of the player's own appearance, the same thing the character sheet does. Every call is wrapped in `pcall` and falls back to a grid. |
+| `GetCursorPosition` | drag-to-rotate on the model. No synthetic input is generated. |
+| `GameTooltip:SetItemByID` | the game's own tooltip. |
+| `GetLocale` | shown in Settings. |
+
+**`C_EquipmentSet` is deliberately not used.** It exists on this client and can change what the
+player is wearing. The addon plans gear; it does not equip it. Were it ever used, that would
+cross from "reference addon" into acting on the game, so it stays out.
+
+No new global is written, no new file type ships, and the compliance check passes over 29 addon
+files. The model code adds no automation: rotation and zoom respond to the player's own mouse,
+and nothing moves without their input.
+
 ## 4. Changes made as a result of this audit
 
 1. **`Core/Restrictions.lua` now fails closed.** Both detectors previously answered

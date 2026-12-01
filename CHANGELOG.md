@@ -2,6 +2,55 @@
 
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.0-alpha.3] — 2026-12-01
+
+Interface overhaul. The engine is unchanged except where the UI needed it; this release is
+about making the thing usable.
+
+### Added
+- **A real design system.** `UI/Theme.lua` (colour tokens, Blizzard quality colours through
+  `C_Item.GetItemQualityColor`, backdrops, icons) and `UI/Widgets.lua` (Panel, TabStrip,
+  SearchBox, FilterBar, Scroller, ItemRow, SlotButton, ProgressBar, Field, Section, Button).
+  Every panel is built from these, so no panel hand-rolls a row.
+- **Navigation shell** with all fourteen planned modules in a left column, a header carrying the
+  character line, and an adjustable UI scale (0.70-1.40) that persists.
+- **Character & Gear panel**: the player's own 3D model with equipment slots laid out around it,
+  quality-coloured slot borders, item levels, badges for owned-versus-acquire, native tooltips
+  per slot showing current against recommended, drag to rotate and wheel to zoom. The model
+  widget is **feature-detected** — widget types are strings, not globals, so presence cannot be
+  confirmed offline — and falls back to an equipment grid that says why.
+- **Specialisation selector**: Balance, Feral DPS, Feral Tank and Restoration as clickable tabs.
+  No slash command needed. It changes which stat profile scores the recommendations and
+  **nothing else** — never talents, never equipment.
+- **Gear planner**: per slot, current against recommended with alternatives, stat deltas,
+  weighted score difference, acquisition source with drop chance, confidence, availability and
+  reputation requirement. **Thirteen filters** (all, missing, owned, in bags, crafted, dungeon,
+  quest, vendor, reputation, obtainable now, not confirmed, Forever data, budget) each showing
+  its own count, plus free-text search.
+- **Saved gear lists** per profile, seeded from the engine's own picks, with per-list progress.
+- **Progression panel**: slot counts with the arithmetic shown, and recommended acquisitions
+  grouped by where they come from so one trip can cover several slots.
+- **Professions panel**: the character's real skill levels as progress bars.
+- **Settings panel**: Classic-derived toggle, role reset, full data provenance per file, and the
+  restriction gate's live state.
+- `Modules/Filters.lua` and `Modules/Lists.lua` — the filter predicates and saved-list handling
+  as pure logic, unit-tested without a frame.
+- `UI_DESIGN.md`: the design system, the module inventory and the rules for adding a panel.
+- German strings for navigation, specialisations, filters, progression and settings.
+
+### Changed
+- Seven modules that have no data yet render their name, "Not built yet", and **the specific
+  dataset they are waiting for**, rather than an empty table that reads as a bug.
+- `/fc gear`, `/fc planner`, `/fc progress`, `/fc craft`, `/fc settings` open their module
+  directly. `/fc bis` still works and opens the planner.
+- Escape is handled on the frame rather than through `UISpecialFrames`, which is not guaranteed
+  on this client.
+
+### Tests
+52 pipeline tests and **247** engine assertions. `test_filters.lua` proves the filters
+partition the candidate pool exactly and that every filter has a label and a tooltip string;
+`test_lists.lua` covers naming, trimming, per-profile isolation and progress counting.
+
 ## [0.1.0-alpha.2] — 2026-12-01
 
 Fixes the four findings from the first live test. **Install this over alpha.1.**

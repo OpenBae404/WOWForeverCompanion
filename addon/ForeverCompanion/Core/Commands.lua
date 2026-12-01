@@ -41,10 +41,17 @@ handlers.scan = function()
     ns.UI.Refresh()
 end
 
-handlers.bis = function()
+local function openAt(moduleKey)
     ns.UI.Toggle()
-    if ns.UI.frame:IsShown() then ns.UI.Select("bis") end
+    if ns.UI.frame:IsShown() then ns.UI.Select(moduleKey) end
 end
+
+handlers.bis = function() openAt("planner") end
+handlers.gear = function() openAt("character") end
+handlers.planner = function() openAt("planner") end
+handlers.progress = function() openAt("progression") end
+handlers.craft = function() openAt("professions") end
+handlers.settings = function() openAt("settings") end
 
 handlers.debug = debugReport
 
@@ -153,7 +160,8 @@ handlers.export = function()
 end
 
 handlers.help = function()
-    say("/fc, /fc bis, /fc scan, /fc role <role|clear>, /fc classic on|off, /fc export, /fc debug")
+    say("/fc, /fc gear, /fc bis, /fc progress, /fc craft, /fc settings, /fc scan,")
+    say("/fc role <role|clear>, /fc classic on|off, /fc export, /fc debug")
 end
 
 SLASH_FOREVERCOMPANION1 = "/fc"

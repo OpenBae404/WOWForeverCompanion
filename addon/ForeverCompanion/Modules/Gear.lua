@@ -281,7 +281,12 @@ end
 local function entry(itemID, item, score, isClassic, char)
     local availability, note = G.Availability(itemID)
     local ownedCount = (char.bags and char.bags[itemID]) or 0
+    local equipped = false
+    for _, equippedID in pairs(char.equipped or {}) do
+        if equippedID == itemID then equipped = true end
+    end
     return {
+        equipped = equipped,
         itemID = itemID,
         item = item,
         score = score,
