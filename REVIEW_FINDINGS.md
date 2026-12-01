@@ -295,6 +295,65 @@ level 60 character. 136 engine assertions passed while both bugs were live.
   comparison, separating current-content from future-content recommendations as a browsable
   preview rather than an exclusion, and the dashboard layout itself.
 
+## Round 4 — screen recording review, 2026-12-01
+
+Source: the user's 49-second capture, `2026-12-01 17-36-43.mkv`, first half ForeverCompanion
+alpha.3 and second half Naowh Forever. Watched frame by frame.
+
+**The model works.** The player model rendered, so the feature detection found a usable widget
+type on the live client. That is one of `AUDIT_HANDOFF.md`'s open assumptions closed.
+
+### F016 — Alliance sources recommended to a Horde character
+- **Status:** **accepted**, fixed
+- **What the recording shows:** the gear planner offering *The Lord of Blackrock (Stormwind
+  City) Alliance* and an Alliance quest to Roku Nanaa, a Horde druid. Faction eligibility was
+  not modelled at all: `Gear.Usable` checked level, class mask and proficiency, and nothing
+  checked who could reach the source.
+- **Fix, at the architecture rather than the item.** The dataset already carries the answer and
+  the pipeline was ignoring it: `npcs.friendly_to` (A / H / AH) and `quests.faction` plus
+  `quests.classes`. Every acquisition row now carries a `faction` and a `classOnly` derived
+  from those tables — **100% of vendor rows and 86% of drop rows join to the NPC table**, so
+  this is read from data, not guessed from a zone name. Result: 3,279 Alliance, 2,396 Horde,
+  3,420 Both, 30,355 unknown.
+- `Gear.Availability` now takes the character and returns `confirmed`, `future`, `faction`,
+  `class` or `unknown`. A route the character cannot use is not a route. Unknown is still not
+  treated as usable-by-everyone.
+- The class comparison uses the **English** class name resolved from the numeric class id, not
+  `char.class`, which is localised — the F012 trap in a new place.
+- A "wrong faction/class" filter exposes the blocked items rather than hiding them silently.
+- **Guard:** the build now fails if no row is Alliance-only and none is Horde-only, which is
+  the exact shape of this bug — the same guard pattern as F011's phase classifier.
+- **Tests:** `test_eligibility.lua`, 18 assertions, including that an Alliance-only item reads
+  as `faction`-blocked for a Horde character and `confirmed` for an Alliance one.
+
+### F017 — overlapping text and unreadable rows
+- **Status:** **accepted**, fixed
+- **What the recording shows:** in the planner, the score column and the detail line were both
+  anchored to the right edge, so "Wertung 70.59 (+20.79)" ran straight through the source text
+  underneath it. Rows carried an entire paragraph — stat deltas, provenance, availability and
+  vendor name on one line. The German spec tab labels overflowed their buttons into the next
+  tab. The UI-scale label rendered on top of its own +/- buttons ("UI-S[-]rung").
+- **Fix:** `W.ItemRow` is now a fixed three-column layout — icon, name, meta, value — each
+  column with its own width and `SetWordWrap(false)` so it clips instead of colliding. Long
+  detail moved into the tooltip, which is what the brief asks for. Tab and filter labels no
+  longer wrap. The scale control lays out right-to-left from the window edge, and the footer
+  now anchors to the label rather than a guessed offset. The window grew from 940x600 to
+  1120x680, and the German spec labels were shortened to fit.
+
+### What the Naowh reference is doing better, and what was taken from it
+
+Structure and information design only; no code, asset or string was copied.
+
+| Pattern | Our state |
+|---|---|
+| Two columns: model and score left, actionable list right | **not yet** — still one scrolling column. The biggest remaining gap. |
+| One-line rows: slot, icon, name, gain, source | **done** in this change |
+| "Run next", grouped by zone with a count | partly — the Progression panel groups by source, but it is on another tab rather than the main view |
+| "0/16 owned" with a segmented progress bar | **not yet** |
+| Filter pills with counts | already had it |
+| Item level on each slot button | already had it |
+| Gains shown as a percentage | **deliberately not copied.** A percentage reads as a measured performance gain, and Forever gives addons no way to measure one. We show the weighted score delta and label it. |
+
 ## Round 1 — what was deferred
 
 | Item | Where it goes |

@@ -50,6 +50,39 @@ highest-value obtainable upgrades per role with a correct source for each.*
 | P2-7 | Minimal UI: Dashboard + BiS tabs, ScrollBox list, native tooltips, `/fc` + `/fc bis` | opens, scrolls, tooltips render, no taint errors |
 | P2-8 | Provenance panel reading `Manifest.lua`, with ForeverDB / Everloot / kb credits | visible, counts correct |
 
+## v0.2.0 — the next milestone
+
+Acceptance criteria are the user's: critical data and eligibility findings resolved or
+explicitly blocked with a justified limitation; a professional, non-overlapping interface;
+current-content correctness; multi-specialisation support. **Not met yet.** Progress:
+
+| # | Item | State |
+|---|---|---|
+| D1 | Content phase per source zone | **done** (F011) |
+| D2 | Faction eligibility per source | **done** (F016) |
+| D3 | Class restriction per source | **done** (F016) |
+| D4 | Class proficiency keyed by id, failing closed | **done** (F012) |
+| D5 | Row layout without overlap | **done** (F017) |
+| D6 | Reputation requirement surfaced | partial — shown per item; not yet checked against the character's standing |
+| D7 | Quest prerequisites and chains | **not started** — needs quest-chain ingestion |
+| D8 | Crafting recipe and material availability | **not started** — needs the profession dataset |
+| D9 | PvP rank requirements | **not started** |
+| D10 | Stat weights cross-checked against a second source | **not started** — compare our level 60 ranking against ForeverDB's own BiS picks per slot |
+| D11 | Automatic talent recognition by verified node id | **blocked** — needs a `C_Traits` dump from the live client |
+| D12 | Equipped items that cannot be read | **not started** — needs `C_Item.RequestLoadItemDataByID` warming |
+| U1 | Two-column layout, model and score left, actions right | **not started** — the biggest remaining UI gap |
+| U2 | "BiS owned" progress with a segmented bar | **not started** |
+| U3 | Expandable detail rows | widget exists, unused |
+| U4 | Resizable window | **not started** |
+| F1 | Gold farming module with evidence | **not started** — needs farm data |
+| F2 | Professions and crafting advisor | **not started** — needs the recipe dataset |
+| F3 | Consumables and enchants | **not started** — needs both datasets |
+| F4 | Talent builds per role | **blocked** on D11 |
+| P1 | Memory: 45.5 MB live baseline | **not started** — candidate indexing and lazy data loading |
+
+The order is deliberate: eligibility and phase correctness first, because a beautiful interface
+over wrong recommendations is worse than a plain one over right ones.
+
 ## Phase 3 — Progression
 Multi-role gear profiles · talent and build advisor (needs U1) · progression planner (`Plan.lua`)
 · dungeon ranking by upgrade count · readiness score with a transparent breakdown.

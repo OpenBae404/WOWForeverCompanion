@@ -30,6 +30,7 @@ def source_row(**over):
     rec = {"kind": "drop", "sourceID": 3, "name": "Herod", "zone": "SM",
            "minLevel": 40, "maxLevel": 40, "extra": None, "chance": 25.0,
            "phaseNote": "dungeon content, available since launch",
+           "faction": "Both", "classOnly": None,
            "prov": prov(confidence="COMMUNITY_ESTIMATE")}
     rec.update(over)
     return rec
@@ -42,7 +43,12 @@ def base():
     return (
         {1: item()},
         {2: item(2, prov=prov(confidence="CLASSIC_DERIVED"))},
+        # One row per faction and one off-phase, because both classifiers are required to
+        # have classified something: a dataset where everything is "available to everyone" is
+        # how raid loot (F011) and Alliance vendors (F016) reached a Horde character.
         {1: [source_row(),
+             source_row(faction="Alliance"),
+             source_row(faction="Horde"),
              source_row(zone="Naxxramas", phaseNote="not confirmed for Forever",
                         prov=prov(phase="unknown"))]},
         {11: {"name": "Druid", "weapons": ["Staff"], "armor": {"Leather": 1}}},
@@ -137,3 +143,19 @@ def test_missing_proficiency_fails():
 def test_assert_valid_raises():
     with pytest.raises(validate.ValidationError):
         validate.assert_valid({}, {}, {}, {}, BUILD)
+
+
+def test_an_unknown_faction_value_is_rejected():
+    forever, classic, srcs, prof = base()
+    srcs[1] = [source_row(faction="Neutralish")]
+    assert any("is not one of" in e for e in
+               validate.validate(forever, classic, srcs, prof, BUILD))
+
+
+def test_a_dataset_with_no_faction_split_is_rejected():
+    """F016's root cause: nothing was faction-classified, so every source looked usable."""
+    forever, classic, srcs, prof = base()
+    srcs[1] = [source_row(faction="Both"), source_row(zone="Naxxramas",
+               phaseNote="not confirmed", prov=prov(phase="unknown"), faction="Both")]
+    errors = validate.validate(forever, classic, srcs, prof, BUILD)
+    assert any("faction classifier did nothing" in e for e in errors)

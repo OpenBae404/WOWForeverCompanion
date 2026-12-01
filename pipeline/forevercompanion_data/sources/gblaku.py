@@ -72,6 +72,36 @@ CLASS_IDS = {
 }
 
 
+# npcs.friendly_to -> the faction that can interact with the NPC. The dataset's own vocabulary.
+FRIENDLY_TO_FACTION = {"A": "Alliance", "H": "Horde", "AH": "Both"}
+
+
+def npc_factions(db_path: Path) -> dict:
+    """NPC id -> faction, from the dataset's own `npcs.friendly_to`.
+
+    Every vendor row and 86% of drop rows join to this table, so faction eligibility is read
+    from authoritative data rather than guessed from a zone name (review finding F016).
+    """
+    out: dict[int, str] = {}
+    with _connect(db_path) as conn:
+        for row in conn.execute("SELECT id, friendly_to FROM npcs"):
+            out[row["id"]] = FRIENDLY_TO_FACTION.get(row["friendly_to"] or "", "unknown")
+    return out
+
+
+def quest_restrictions(db_path: Path) -> dict:
+    """Quest id -> {faction, classes}. Both come straight from the quest table."""
+    out: dict[int, dict] = {}
+    with _connect(db_path) as conn:
+        for row in conn.execute("SELECT id, faction, classes FROM quests"):
+            out[row["id"]] = {
+                "faction": row["faction"] if row["faction"] in ("Alliance", "Horde", "Both")
+                else "unknown",
+                "classes": row["classes"] or None,
+            }
+    return out
+
+
 def proficiency(db_path: Path) -> dict:
     """Class ID -> {name, weapons: [...], armor: {type: from_level}}."""
     out: dict[int, dict] = {}

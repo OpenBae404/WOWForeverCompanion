@@ -107,3 +107,32 @@ def test_source_rows_carry_their_derived_phase():
     out = normalize.sources(rows, BUILD, WHEN)
     assert out[1][0]["prov"]["phase"] == "unknown"
     assert out[1][0]["phaseNote"]
+
+
+def test_faction_comes_from_the_npc_and_quest_tables():
+    """F016: an Alliance vendor and quest were recommended to a Horde character."""
+    npcs = {10: "Alliance", 11: "Horde", 12: "Both"}
+    quests = {99: {"faction": "Alliance", "classes": "Paladin"},
+              98: {"faction": "Both", "classes": None}}
+
+    assert normalize.faction_for_source("vendor", 10, npcs, quests) == ("Alliance", None)
+    assert normalize.faction_for_source("drop", 11, npcs, quests) == ("Horde", None)
+    assert normalize.faction_for_source("vendor", 12, npcs, quests) == ("Both", None)
+    # An NPC we do not know is unknown, never assumed usable by everyone.
+    assert normalize.faction_for_source("vendor", 404, npcs, quests) == ("unknown", None)
+    assert normalize.faction_for_source("quest", 99, npcs, quests) == ("Alliance", "Paladin")
+    assert normalize.faction_for_source("quest", 98, npcs, quests) == ("Both", None)
+    assert normalize.faction_for_source("quest", 404, npcs, quests) == ("unknown", None)
+    # Crafting is not faction-gated; the recipe's own availability is a separate question.
+    assert normalize.faction_for_source("crafted", None, npcs, quests) == ("Both", None)
+
+
+def test_source_rows_carry_faction_and_class_restriction():
+    rows = [{"item_id": 1, "kind": "quest", "source_id": 99, "name": "A quest",
+             "zone": "Elwynn Forest", "min_level": 10, "max_level": 12,
+             "extra": None, "chance": None}]
+    out = normalize.sources(rows, BUILD, WHEN, npc_factions={},
+                            quest_restrictions={99: {"faction": "Alliance",
+                                                     "classes": "Paladin"}})
+    assert out[1][0]["faction"] == "Alliance"
+    assert out[1][0]["classOnly"] == "Paladin"

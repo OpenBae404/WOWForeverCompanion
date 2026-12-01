@@ -53,6 +53,7 @@ function W.TabStrip(parent, entries, onSelect, opts)
         button.label:SetPoint("LEFT", 8, 0)
         button.label:SetPoint("RIGHT", -6, 0)
         button.label:SetJustifyH("LEFT")
+        button.label:SetWordWrap(false)
         button.label:SetText(entry.label)
         button.key = entry.key
         button:SetScript("OnEnter", function(self)
@@ -117,6 +118,7 @@ function W.FilterBar(parent, entries, onChange)
         local button = CreateFrame("Button", nil, bar)
         local label = fontString(button, T.FONT_SMALL)
         label:SetPoint("CENTER")
+        label:SetWordWrap(false)
         label:SetText(entry.label)
         local width = math.max(label:GetStringWidth() + 16, 44)
         button:SetSize(width, 18)
@@ -255,39 +257,58 @@ function W.ProgressBar(parent, label, value, maximum, indent, colorName)
     return frame
 end
 
---- One item row: icon, quality-coloured name, right-hand value, native tooltip.
--- `fields` may carry { value, sub, marks = { {text, color} } }.
+--- One item row, laid out in fixed columns so nothing can overlap.
+--
+--   [icon] name................  meta......................  value
+--
+-- Every column has its own width and clips rather than wrapping. The previous version
+-- anchored the detail text and the value to the same right edge, so a long source string ran
+-- straight through the score (live test, F017). Long detail belongs in the tooltip.
+W.ROW_VALUE_WIDTH = 108
+W.ROW_NAME_FRACTION = 0.38
+
 function W.ItemRow(parent, itemID, item, fields, indent)
     fields = fields or {}
+    indent = indent or 0
     local row = track(parent, CreateFrame("Button", nil, parent))
-    row:SetPoint("TOPLEFT", indent or 0, -(parent._y or 0))
-    row:SetSize((parent:GetWidth() or 600) - (indent or 0) - 8, fields.sub and 32 or 20)
+    local width = (parent:GetWidth() or 600) - indent - 8
+    row:SetPoint("TOPLEFT", indent, -(parent._y or 0))
+    row:SetSize(width, 20)
     T.Backdrop(row, "row")
 
     local icon = row:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(18, 18)
+    icon:SetSize(16, 16)
     icon:SetPoint("LEFT", 2, 0)
     icon:SetTexture(T.ItemIcon(itemID))
 
+    local valueWidth = fields.value and W.ROW_VALUE_WIDTH or 0
+    local nameWidth = math.floor((width - 24 - valueWidth) * W.ROW_NAME_FRACTION)
+    local metaWidth = width - 24 - valueWidth - nameWidth - 10
+
     local name = fontString(row, T.FONT_SMALL)
-    name:SetPoint("LEFT", icon, "RIGHT", 5, fields.sub and 5 or 0)
+    name:SetPoint("LEFT", icon, "RIGHT", 4, 0)
+    name:SetWidth(nameWidth)
     name:SetJustifyH("LEFT")
-    name:SetWidth(row:GetWidth() * 0.52)
-    name:SetText(T.QualityHex(item and item.quality) .. (item and item.name or ("item " .. tostring(itemID))) .. "|r")
+    name:SetWordWrap(false)
+    name:SetText(T.QualityHex(item and item.quality)
+        .. (item and item.name or ("item " .. tostring(itemID))) .. "|r")
+
+    if fields.meta and metaWidth > 40 then
+        local meta = fontString(row, T.FONT_DISABLED, "textDim")
+        meta:SetPoint("LEFT", name, "RIGHT", 6, 0)
+        meta:SetWidth(metaWidth)
+        meta:SetJustifyH("LEFT")
+        meta:SetWordWrap(false)
+        meta:SetText(fields.meta)
+    end
 
     if fields.value then
         local value = fontString(row, T.FONT_SMALL)
-        value:SetPoint("RIGHT", -6, fields.sub and 5 or 0)
+        value:SetPoint("RIGHT", -6, 0)
+        value:SetWidth(valueWidth)
         value:SetJustifyH("RIGHT")
+        value:SetWordWrap(false)
         value:SetText(fields.value)
-    end
-
-    if fields.sub then
-        local sub = fontString(row, T.FONT_DISABLED)
-        sub:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT", 5, 0)
-        sub:SetPoint("RIGHT", -6, 0)
-        sub:SetJustifyH("LEFT")
-        sub:SetText(fields.sub)
     end
 
     row:SetScript("OnEnter", function(self)
@@ -298,9 +319,11 @@ function W.ItemRow(parent, itemID, item, fields, indent)
         else
             GameTooltip:SetText(item and item.name or tostring(itemID))
         end
-        if fields.tooltipExtra then
-            GameTooltip:AddLine(" ")
-            GameTooltip:AddLine(fields.tooltipExtra, 0.8, 0.8, 0.8, true)
+        -- Everything that used to crowd the row lives here instead.
+        for _, line in ipairs(fields.detail or {}) do
+            if line and line ~= "" then
+                GameTooltip:AddLine(line, 0.82, 0.80, 0.76, true)
+            end
         end
         GameTooltip:Show()
     end)
@@ -309,7 +332,7 @@ function W.ItemRow(parent, itemID, item, fields, indent)
         GameTooltip:Hide()
     end)
 
-    W.Advance(parent, (fields.sub and 32 or 20) + 3)
+    W.Advance(parent, 22)
     return row
 end
 

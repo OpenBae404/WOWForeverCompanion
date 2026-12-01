@@ -24,6 +24,9 @@ UNKNOWN_PHASE = "unknown"
 VALID_PHASES = {p["id"] for p in PHASES} | {UNKNOWN_PHASE}
 
 SOURCE_KINDS = {"drop", "vendor", "quest", "crafted", "container", "object"}
+FACTIONS = {"Alliance", "Horde", "Both", "unknown"}
+# Kinds whose faction is decided by the NPC behind them.
+NPC_BACKED = {"drop", "vendor"}
 
 
 def _prov(build: str, retrieved: str, confidence: str, phase: str = CURRENT_PHASE) -> dict:
@@ -100,8 +103,33 @@ def items(rows, build: str, retrieved: str) -> tuple[dict, dict]:
     return forever, classic
 
 
-def sources(rows, build: str, retrieved: str) -> dict:
+def faction_for_source(kind, source_id, npc_factions, quest_restrictions):
+    """The faction that can use an acquisition route, and any class restriction on it.
+
+    Read from the dataset's own tables: `npcs.friendly_to` for anything an NPC provides, and
+    `quests.faction` / `quests.classes` for quest rewards. Never inferred from a zone name
+    (review finding F016: an Alliance-only vendor and quest were recommended to a Horde
+    character). Unknown stays unknown and is not treated as "yours".
+    """
+    if kind in NPC_BACKED and source_id is not None:
+        return npc_factions.get(source_id, "unknown"), None
+    if kind == "quest" and source_id is not None:
+        rule = quest_restrictions.get(source_id)
+        if rule:
+            return rule["faction"], rule["classes"]
+        return "unknown", None
+    if kind == "crafted":
+        # A recipe's own availability is a separate question, tracked as a gap; the craft
+        # itself is not faction-gated.
+        return "Both", None
+    return "unknown", None
+
+
+def sources(rows, build: str, retrieved: str, npc_factions=None,
+            quest_restrictions=None) -> dict:
     """item id -> list of acquisition records."""
+    npc_factions = npc_factions or {}
+    quest_restrictions = quest_restrictions or {}
     out: dict[int, list] = {}
     for row in rows:
         kind = row["kind"]
@@ -110,6 +138,8 @@ def sources(rows, build: str, retrieved: str) -> dict:
         chance = row.get("chance")
         zone = row.get("zone") or None
         phase, phase_note = phase_for_source(kind, zone)
+        faction, class_only = faction_for_source(
+            kind, row.get("source_id"), npc_factions, quest_restrictions)
         rec = {
             "kind": kind,
             "sourceID": row.get("source_id") or None,
@@ -122,6 +152,8 @@ def sources(rows, build: str, retrieved: str) -> dict:
             # measured Forever figure. Absent stays absent: no fabricated 0.
             "chance": chance if chance else None,
             "phaseNote": phase_note,
+            "faction": faction,
+            "classOnly": class_only,
             "prov": _prov(
                 build,
                 retrieved,

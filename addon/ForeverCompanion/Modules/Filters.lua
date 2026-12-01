@@ -59,6 +59,9 @@ F.DEFS = {
       test = function(c) return c.availability == "confirmed" end },
     { key = "future",    label = "FUTURE",
       test = function(c) return c.availability ~= "confirmed" end },
+    { key = "blocked",   label = "BLOCKED",
+      -- Routes this character cannot use at all: the other faction's, or another class's.
+      test = function(c) return c.availability == "faction" or c.availability == "class" end },
     { key = "forever",   label = "FOREVER_ONLY",
       test = function(c) return not c.classicDerived end },
     { key = "budget",    label = "BUDGET",

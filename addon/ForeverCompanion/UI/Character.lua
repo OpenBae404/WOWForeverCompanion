@@ -126,7 +126,7 @@ local function layout(parent, content, rows, char)
                 end
                 button:SetItem(equippedID, item, badge, badgeColor)
                 button.emptyText = describeSlot(slot, row, char)
-                button.tooltipExtra = describeSlot(slot, row, char)
+                button.detail = describeSlot(slot, row, char)
                 slotButtons[slotID] = button
                 previous = button
             end
@@ -153,7 +153,7 @@ local function layout(parent, content, rows, char)
             local equippedID = row and row.equippedID
             button:SetItem(equippedID, equippedID and ns.Gear.Item(equippedID))
             button.emptyText = describeSlot(slot, row, char)
-            button.tooltipExtra = button.emptyText
+            button.detail = button.emptyText
             slotButtons[slotID] = button
             previous = button
         end
@@ -210,10 +210,14 @@ UI.drawers.character = function(content)
                 or T.Wrap("bad", pick.availability == "future" and L.AVAIL_FUTURE or L.AVAIL_UNKNOWN)
             W.ItemRow(content, pick.itemID, pick.item, {
                 value = string.format("%+.2f", pick.score - (row.equippedScore or 0)),
-                sub = string.format("%s: %s  →  %s   %s", L["SLOT_" .. row.slot.key],
-                    equipped and equipped.name or L.SLOT_EMPTY, pick.item.name,
-                    table.concat(marks, "  ")),
-                tooltipExtra = pick.availabilityNote,
+                meta = string.format("%s · %s", L["SLOT_" .. row.slot.key],
+                    equipped and equipped.name or L.SLOT_EMPTY),
+                detail = {
+                    string.format("%s → %s", equipped and equipped.name or L.SLOT_EMPTY,
+                        pick.item.name),
+                    table.concat(marks, "   "),
+                    pick.availabilityNote,
+                },
             }, 4)
         end
     end

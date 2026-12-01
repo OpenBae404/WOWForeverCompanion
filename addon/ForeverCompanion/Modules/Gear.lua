@@ -214,37 +214,72 @@ function G.Usable(item, char, slotID)
     return true
 end
 
---- Three-state availability. Returns "confirmed", "future" or "unknown", plus a note.
--- Finding F007: an item with no source, or a source with no provenance, is UNKNOWN. It is
--- never treated as obtainable.
-function G.Availability(itemID)
+--- The English class name for a character, for comparing against source restrictions.
+-- char.class is localised and must never be used for this (review finding F012).
+function G.ClassName(char)
+    local prof = ns.Data.Proficiency and ns.Data.Proficiency[char.classID]
+    return prof and prof.name or nil
+end
+
+--- Can this character use this acquisition route at all?
+-- Returns true, or false plus the reason. Faction and class restrictions come from the
+-- dataset's own npc and quest tables (review finding F016).
+function G.SourceReachable(shared, char)
+    local faction = shared.faction
+    if faction == "Alliance" or faction == "Horde" then
+        if char.faction and faction ~= char.faction then
+            return false, "faction", faction
+        end
+    end
+    local classOnly = shared.classOnly
+    if classOnly then
+        local className = G.ClassName(char)
+        -- The restriction is a list like "Paladin" or "Warrior; Shaman".
+        if className and not classOnly:find(className, 1, true) then
+            return false, "class", classOnly
+        end
+    end
+    return true
+end
+
+--- Availability for a character, accounting for content phase AND eligibility.
+-- Returns state, note. state is "confirmed", "future", "faction", "class" or "unknown".
+-- Only "confirmed" means the character can go and get it now.
+function G.Availability(itemID, char)
     local sources = ns.Data.ItemSources and ns.Data.ItemSources[itemID]
     if not sources or #sources == 0 then return "unknown", "no known source" end
 
     local currentIndex = ns.Util.PhaseIndex(ns.Data.Manifest and ns.Data.Manifest.currentPhase)
-    local future, unknown = nil, nil
+    local future, unknown, blocked, blockedKind
     for _, ref in ipairs(sources) do
         local shared = ns.Data.Sources[ref.s]
         local prov = shared and ns.Data.Prov[shared.prov]
         local where = shared and (shared.zone or shared.name) or "an unrecorded source"
-        if not prov or not prov.phase then
-            unknown = unknown or ("source phase not recorded: " .. where)
-        else
-            local index = ns.Util.PhaseIndex(prov.phase)
-            if not index or not currentIndex then
-                -- Phase "unknown" has no index on purpose: content nothing confirms for
-                -- Forever is not called obtainable (review finding F011).
-                unknown = unknown or (where .. ": not confirmed for Forever")
-            elseif index <= currentIndex then
-                -- Content already unlocked stays unlocked: compare order, not equality.
-                return "confirmed", shared.kind .. ": " .. where
+        if shared then
+            local reachable, why, detail = true, nil, nil
+            if char then reachable, why, detail = G.SourceReachable(shared, char) end
+            if not reachable then
+                blocked = blocked or (where .. ": " .. (why == "faction"
+                    and (tostring(detail) .. " only") or ("requires " .. tostring(detail))))
+                blockedKind = blockedKind or why
+            elseif not prov or not prov.phase then
+                unknown = unknown or ("source phase not recorded: " .. where)
             else
-                future = future or (where .. ": opens in a later content phase")
+                local index = ns.Util.PhaseIndex(prov.phase)
+                if not index or not currentIndex then
+                    unknown = unknown or (where .. ": not confirmed for Forever")
+                elseif index <= currentIndex then
+                    return "confirmed", shared.kind .. ": " .. where
+                else
+                    future = future or (where .. ": opens in a later content phase")
+                end
             end
         end
     end
     if future then return "future", future end
-    return "unknown", unknown or "source phase not recorded"
+    if unknown then return "unknown", unknown end
+    if blocked then return blockedKind, blocked end
+    return "unknown", "source phase not recorded"
 end
 
 function G.Item(itemID)
@@ -279,7 +314,7 @@ local function iterateItems(withClassic)
 end
 
 local function entry(itemID, item, score, isClassic, char)
-    local availability, note = G.Availability(itemID)
+    local availability, note = G.Availability(itemID, char)
     local ownedCount = (char.bags and char.bags[itemID]) or 0
     local equipped = false
     for _, equippedID in pairs(char.equipped or {}) do

@@ -131,7 +131,31 @@ First installable build. Offline-verified only; nothing has run in the game.
 returns; no set-bonus or whole-set optimisation; no recommendations at levels 36-54; the
 Blizzard policy text could not be retrieved without logging in.
 
-## [Unreleased]
+## [Unreleased] — working toward v0.2.0
+
+### Fixed
+- **Alliance sources were recommended to a Horde character** (F016). Faction eligibility was
+  not modelled at all. The dataset already carried the answer — `npcs.friendly_to` and
+  `quests.faction` / `quests.classes` — and the pipeline ignored it. Every acquisition row now
+  carries a faction and any class restriction, read from those tables: 100% of vendor rows and
+  86% of drop rows join to the NPC table. `Gear.Availability` takes the character and returns
+  `confirmed`, `future`, `faction`, `class` or `unknown`. The build fails if no row is
+  Alliance-only and none is Horde-only.
+- **Overlapping text in every list** (F017). The score column and the detail line were both
+  anchored to the right edge and ran through each other. `W.ItemRow` is now a fixed
+  three-column layout that clips instead of wrapping, with the long detail moved to the
+  tooltip. Tab and filter labels no longer overflow their buttons. The UI-scale label no longer
+  renders on top of its own buttons. Window grown to 1120x680.
+
+### Added
+- A "wrong faction/class" filter, so blocked items are visible rather than silently dropped.
+- `Gear.SourceReachable` and `Gear.ClassName`; the class comparison uses the English name
+  resolved from the class id, never the localised one.
+- `test_eligibility.lua` (18 assertions) and faction tests in the pipeline suite.
+
+### Known
+Confirmed from the live recording: the 3D character model **does** render on Forever.
+
 
 ### Added — 2026-12-01
 - Phase 0 research: `RESEARCH.md`, `API_COMPATIBILITY.md`, `DATA_SOURCES.md`, `DATA_SCHEMA.md`

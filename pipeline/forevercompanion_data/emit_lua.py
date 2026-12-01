@@ -115,6 +115,8 @@ def _source_tables(records: dict, prov: ProvTable) -> tuple[str, str, int]:
                 "zone": rec["zone"],
                 "minLevel": rec["minLevel"],
                 "maxLevel": rec["maxLevel"],
+                "faction": rec.get("faction"),
+                "classOnly": rec.get("classOnly"),
                 "prov": prov.ref(rec["prov"]),
             }
             key = tuple(sorted((k, v) for k, v in shared.items() if v is not None))

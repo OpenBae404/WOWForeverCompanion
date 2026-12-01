@@ -82,10 +82,14 @@ UI.drawers.dashboard = function(content)
                     or L.AVAIL_UNKNOWN)
             if entry.owned then table.insert(marks, 1, T.Wrap("good", L.EQUIP_NOW)) end
             W.ItemRow(content, candidate.itemID, candidate.item, {
-                value = string.format("%+.2f %s", entry.gain, L.SCORE),
-                sub = L["SLOT_" .. entry.slot.key] .. "   " .. table.concat(marks, "  ")
-                    .. "   " .. T.Wrap("textDim", candidate.availabilityNote or ""),
-                tooltipExtra = candidate.availabilityNote,
+                value = string.format("%+.2f", entry.gain),
+                meta = L["SLOT_" .. entry.slot.key] .. " · "
+                    .. (candidate.availabilityNote or ""),
+                detail = {
+                    string.format("%s %+.2f", L.SCORE, entry.gain),
+                    table.concat(marks, "   "),
+                    candidate.availabilityNote,
+                },
             }, 4)
         end
     end
@@ -180,8 +184,9 @@ UI.drawers.progression = function(content)
             W.ItemRow(content, entry.candidate.itemID, entry.candidate.item, {
                 value = string.format("%+.2f", entry.candidate.score
                     - (entry.row.equippedScore or 0)),
-                sub = L["SLOT_" .. entry.row.slot.key] .. "   "
-                    .. T.Wrap("textDim", entry.candidate.availabilityNote or ""),
+                meta = L["SLOT_" .. entry.row.slot.key] .. " · "
+                    .. (entry.candidate.availabilityNote or ""),
+                detail = { entry.candidate.availabilityNote },
             }, 12)
         end
         W.Advance(content, 4)

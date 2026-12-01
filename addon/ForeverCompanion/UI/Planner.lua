@@ -194,17 +194,20 @@ UI.drawers.planner = function(content)
                 W.Text(content, row.blocked, T.FONT_DISABLED, 12, "textDim")
             end
             for index, candidate in ipairs(kept) do
-                local prefix = candidate.owned and (T.Wrap("good", L.EQUIP_NOW) .. " ") or ""
-                local sources = sourceLines(candidate.itemID, 2)
+                local sources = sourceLines(candidate.itemID, 3)
                 local delta = statDelta(candidate, equipped)
+                -- The row shows one short meta column; everything long is in the tooltip.
                 W.ItemRow(content, candidate.itemID, candidate.item, {
-                    value = string.format("%s %.2f  (%+.2f)", L.SCORE, candidate.score,
-                        candidate.score - (row.equippedScore or 0)),
-                    sub = prefix .. marksFor(candidate)
-                        .. (delta ~= "" and ("   " .. T.Wrap("textDim", delta)) or "")
-                        .. (#sources > 0 and ("   " .. T.Wrap("textDim", sources[1])) or ""),
-                    tooltipExtra = table.concat(sources, "\n") .. "\n"
-                        .. (candidate.availabilityNote or ""),
+                    value = string.format("%+.2f", candidate.score - (row.equippedScore or 0)),
+                    meta = (candidate.owned and (L.EQUIP_NOW .. " · ") or "")
+                        .. (sources[1] or L.UNAVAILABLE),
+                    detail = {
+                        string.format("%s %.2f", L.SCORE, candidate.score),
+                        delta ~= "" and delta or nil,
+                        marksFor(candidate),
+                        candidate.availabilityNote,
+                        table.concat(sources, "\n"),
+                    },
                 }, index == 1 and 12 or 24)
             end
             W.Advance(content, 4)

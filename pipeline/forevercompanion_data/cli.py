@@ -18,7 +18,10 @@ def _load(offline: bool):
 
     forever, classic = normalize.items(gblaku.equippable_items(db_path), build, retrieved)
     known = set(forever) | set(classic)
-    srcs = normalize.sources(gblaku.item_sources(db_path, known), build, retrieved)
+    srcs = normalize.sources(
+        gblaku.item_sources(db_path, known), build, retrieved,
+        npc_factions=gblaku.npc_factions(db_path),
+        quest_restrictions=gblaku.quest_restrictions(db_path))
     prof = gblaku.proficiency(db_path)
     return forever, classic, srcs, prof, build, meta
 
@@ -97,6 +100,11 @@ def cmd_report(args) -> int:
     print(f"items by confidence {by_conf}")
     print(f"source rows by kind {kinds}")
     print(f"source rows by phase {phases}")
+    factions: dict[str, int] = {}
+    for rows in srcs.values():
+        for rec in rows:
+            factions[rec["faction"]] = factions.get(rec["faction"], 0) + 1
+    print(f"source rows by faction {factions}")
     print(f"items with no source in the current phase (not obtainable now) {unobtainable}")
     print(f"source rows with no drop chance (rendered [?]) {chanceless}")
     print(f"items with no known source at all  "

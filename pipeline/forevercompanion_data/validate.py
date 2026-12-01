@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .normalize import CURRENT_PHASE, SOURCE_KINDS, VALID_PHASES
+from .normalize import CURRENT_PHASE, FACTIONS, SOURCE_KINDS, VALID_PHASES
 from .schema import CONFIDENCE, ENVELOPE_FIELDS
 
 
@@ -64,12 +64,25 @@ def validate(forever: dict, classic: dict, srcs: dict, prof: dict, build: str) -
                 errors.append(f"{where}: phase {phase!r} is not one of {sorted(VALID_PHASES)}")
             if not rec.get("phaseNote"):
                 errors.append(f"{where}: no reason recorded for its phase")
+            if rec.get("faction") not in FACTIONS:
+                errors.append(f"{where}: faction {rec.get('faction')!r} is not one of "
+                              f"{sorted(FACTIONS)}")
 
     phases: dict[str, int] = {}
     for rows in srcs.values():
         for rec in rows:
             phase = rec.get("prov", {}).get("phase")
             phases[phase] = phases.get(phase, 0) + 1
+    factions: dict[str, int] = {}
+    for rows in srcs.values():
+        for rec in rows:
+            factions[rec.get("faction")] = factions.get(rec.get("faction"), 0) + 1
+    for side in ("Alliance", "Horde"):
+        if not factions.get(side):
+            errors.append(
+                f"no acquisition row is {side}-only: the faction classifier did nothing, "
+                "which is how an Alliance vendor was recommended to a Horde character (F016)")
+
     off_current = sum(n for phase, n in phases.items() if phase != CURRENT_PHASE)
     if off_current == 0:
         errors.append(

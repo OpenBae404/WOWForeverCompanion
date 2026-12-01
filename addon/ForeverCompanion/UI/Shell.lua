@@ -66,7 +66,7 @@ function UI.Window()
     if UI.frame then return UI.frame end
 
     local frame = CreateFrame("Frame", "ForeverCompanionFrame", UIParent)
-    frame:SetSize(940, 600)
+    frame:SetSize(1120, 680)
     frame:SetPoint("CENTER")
     frame:SetMovable(true)
     frame:EnableMouse(true)
@@ -118,7 +118,7 @@ function UI.Window()
         ns.db.settings.pinnedRole = key
         ns.db.settings.roleChoice = key
         UI.Refresh()
-    end, { buttonWidth = 112, buttonSize = 22 })
+    end, { buttonWidth = 132, buttonSize = 22 })
     frame.specStrip:SetPoint("TOPLEFT", 12, -54)
 
     -- Navigation
@@ -143,28 +143,38 @@ function UI.Window()
     -- Footer: the attribution ForeverDB's terms require, plus the data build.
     frame.footer = W.FontString(frame, T.FONT_DISABLED)
     frame.footer:SetPoint("BOTTOMLEFT", 14, 14)
-    frame.footer:SetPoint("BOTTOMRIGHT", -200, 14)
     frame.footer:SetJustifyH("LEFT")
+    frame.footer:SetWordWrap(false)
     local manifest = ns.Data and ns.Data.Manifest
     frame.footer:SetText(
         (manifest and L.DATA_BUILD:format(manifest.clientBuild, manifest.currentPhase) or "")
         .. "  |  " .. L.CREDITS)
 
-    local minus = W.Button(frame, "-", function()
-        ns.db.settings.uiScale = math.max(T.SCALE_MIN,
-            ((ns.db.settings.uiScale or 1) - 0.05))
-        applyScale(frame)
-    end, 22)
-    minus:SetPoint("BOTTOMRIGHT", -86, 12)
-    local scaleLabel = W.FontString(frame, T.FONT_DISABLED)
-    scaleLabel:SetPoint("BOTTOMRIGHT", -58, 16)
-    scaleLabel:SetText(L.UI_SCALE)
+    -- Scale control: label, then the two buttons, each with its own space. The previous
+    -- layout put the label underneath the buttons and the text ran through them (F017).
     local plus = W.Button(frame, "+", function()
         ns.db.settings.uiScale = math.min(T.SCALE_MAX,
             ((ns.db.settings.uiScale or 1) + 0.05))
         applyScale(frame)
+        UI.Refresh()
     end, 22)
     plus:SetPoint("BOTTOMRIGHT", -12, 12)
+
+    local minus = W.Button(frame, "-", function()
+        ns.db.settings.uiScale = math.max(T.SCALE_MIN,
+            ((ns.db.settings.uiScale or 1) - 0.05))
+        applyScale(frame)
+        UI.Refresh()
+    end, 22)
+    minus:SetPoint("RIGHT", plus, "LEFT", -4, 0)
+
+    local scaleLabel = W.FontString(frame, T.FONT_DISABLED, "textDim")
+    scaleLabel:SetPoint("RIGHT", minus, "LEFT", -6, 0)
+    scaleLabel:SetJustifyH("RIGHT")
+    scaleLabel:SetWordWrap(false)
+    scaleLabel:SetText(L.UI_SCALE)
+
+    frame.footer:SetPoint("BOTTOMRIGHT", scaleLabel, "BOTTOMLEFT", -10, 0)
 
     applyScale(frame)
     UI.frame = frame
