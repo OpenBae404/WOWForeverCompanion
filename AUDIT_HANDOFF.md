@@ -4,13 +4,29 @@ The single file an independent reviewer should read first. It states what is bui
 what is assumed, and what has actually been tested — including what has *not*.
 
 **Repository:** <https://github.com/OpenBae404/ForeverCompanion> (private)
-**Last updated:** 2026-12-01 · **Branch:** `main` · **Phase:** 2 (functional MVP),
-offline-complete, **zero in-game verification**
+**Last updated:** 2026-12-01 · **Branch:** `main` · **Release:** `v0.1.0-alpha.1` (pre-release)
+**Phase:** 2 (functional MVP) shipped as an installable alpha, **zero in-game verification**
 
 Reproduce every claim in §8 with `./tools/check.sh`. CI runs the same script on every push and
 pull request, so the Actions tab is an independent record of the test results below.
 
 ---
+
+## 0. Since the last handoff
+
+- **Round 1 review evaluated:** 10 findings, 8 accepted, 2 accepted with changes, 1 rejected.
+  Full reasoning in `REVIEW_FINDINGS.md`. Each accepted fix has a regression test.
+- **Scoring model replaced for level 60.** Research prompted by findings F008/F009 found that
+  ForeverDB publishes numeric per-point stat weights per Druid spec. Four profiles now use the
+  source's own numbers; only the three levelling profiles still derive from an ordering.
+  **This removes the single most contestable decision in the project for level 60 characters.**
+- **Profiles are level-scoped** and the engine refuses to extrapolate; gaps are declared data.
+- **Feral cat DPS now exists** at level 60.
+- **Compliance audit done** (`BLIZZARD_COMPLIANCE.md`). One real defect found and fixed: the
+  restriction gate failed *open*. `tools/check_compliance.py` is in CI.
+- **Alpha released:** `v0.1.0-alpha.1`, a 644 KB ZIP of conventional addon files.
+- **Still zero in-game verification.** `docs/LIVE_TEST.md` is the checklist; it is the only
+  thing standing between this and real confidence.
 
 ## 1. One-paragraph status
 
@@ -36,7 +52,9 @@ from our own observation.
 | Character scanner | written, **never run in game** | `Modules/Scanner.lua` |
 | Role inference from `C_Traits` | written, tested on fixtures; **the live `C_Traits` shape is unverified** | `Modules/Role.lua` |
 | Gear scoring, filters, equip-now vs acquire, top upgrades | working, tested against the real dataset | `Modules/Gear.lua` |
-| Stat priorities, 3 sourced + 2 declared `UNAVAILABLE` | sourced with URL, date, build and the source's own caveat | `pipeline/data/statpriorities.json`, `THEORYCRAFTING.md` |
+| Stat profiles: 4 published-weight (level 55-60) + 3 ordering (level 20-35) + 3 declared gaps | each with URL, date, build, level range, verbatim quote and the source's caveat | `pipeline/data/statprofiles.json`, `THEORYCRAFTING.md` |
+| Level-scope enforcement, three-state availability, set-level conflict pass, owned-item evaluation | working, regression-tested | `Modules/Gear.lua` |
+| Compliance checks in CI | working, verified to bite | `tools/check_compliance.py`, `BLIZZARD_COMPLIANCE.md` |
 | UI: Dashboard + Gear tabs, item tooltips, provenance footer | written, **never rendered** | `UI/` |
 | Slash commands `/fc`, `bis`, `scan`, `role`, `debug` | written, **never run** | `Core/Commands.lua` |
 | Static addon check (LuaJIT bytecode: global writes, dead Classic APIs) | working | `tools/check_addon.py` |
@@ -87,9 +105,12 @@ Full list with rationale in `PROJECT_PLAN.md` §Decisions. The load-bearing ones
 | Item | Severity | Detail |
 |---|---|---|
 | Nothing is verified in game | **blocking** | The addon has never been loaded by the client. It may fail at `ADDON_LOADED`. |
-| `Role.FERAL_TANK_NODES` / `FERAL_DPS_NODES` are empty | high | Bear-versus-cat cannot be distinguished, so a Feral druid gets the tank profile. Needs a live `C_Traits` node dump. Deliberately inert rather than guessing. |
-| Feral cat DPS and raid Restoration score nothing | high, by design | No ordering has been sourced. The UI reports the reason. |
-| Stat orderings are dungeon/levelling-scoped | high | ForeverDB's Druid guide frames itself around levels 20–30. Using them at level 60 is out of scope for the source. |
+| `Role.FERAL_TANK_NODES` / `FERAL_DPS_NODES` are empty | medium | Bear-versus-cat is now a user choice (`/fc role feral-dps`) rather than a guess. A live `C_Traits` node dump would make it automatic. |
+| **No recommendations at all at levels 36-54** | high, by design | Nothing published covers that range. Declared as a gap with a written reason; the engine refuses to extrapolate. |
+| Feral cat DPS below level 55 and all PvP weights score nothing | high, by design | Declared gaps. The UI states the reason. |
+| The level 60 Feral DPS weight set covers only 4 stats | medium | From ForeverDB's simulator; it undervalues crit, haste and weapon damage, and the source does not say cat or bear. |
+| No stat caps, diminishing returns, set bonuses or whole-set optimisation | high | Caps are blocked on unpublished Forever numbers. Set optimisation needs item-set ingestion; Phase 3. |
+| The Blizzard policy text was never read | high, process | It redirects to a Battle.net login. Its clauses are deliberately not quoted. `BLIZZARD_COMPLIANCE.md` §2. |
 | 7,500 Forever items are hidden in the client | high, external | No public dataset has their stats. BiS lists are provisional by construction. |
 | 4,851 of 11,633 equippable items have Classic-filled stats | high, external | Flagged `CLASSIC_DERIVED`, shown in the UI, togglable. |
 | 2,409 items have no known source | medium | They are excluded from "acquire" lists when `requireObtainable` is set. |
@@ -126,7 +147,9 @@ Marked so a reviewer can attack them in priority order.
 | A2 | `C_Traits` exposes the Camelot combat config via `C_ClassTalents.GetActiveConfigID` and tree names match `Role.TREE_PROFILES` | role inference | `/fc debug` on a live Druid |
 | A3 | `C_Item.GetItemInfo` returns full stats for bag/bank items without `RequestLoadItemDataByID` warming | scanner completeness | observe after a cold login |
 | A4 | `INV_TYPES_FOR_SLOT` is correct for Forever | gear candidate filtering | compare against a live character's slots |
-| A5 | The 180% Bear Form item-armor multiplier applies to item armor as the engine models it | bear scoring | quoted from ForeverDB; verify in game against the character sheet |
+| A5 | Bear Form multiplies item armor by **2.8** ("raises ... by 180%"), and only the ordering profile should apply it | bear scoring at levels 20-35 | compare the character sheet in and out of Bear Form |
+| A11 | ForeverDB's published level 60 weights are usable as per-point weights in a Pawn-style sum | all level 60 scoring | compare our ranking against ForeverDB's own BiS page per slot |
+| A12 | The level 60 Feral simulator weights describe cat, not bear, damage | cat recommendations | the source does not say; ask ForeverDB or compare with its feral BiS picks |
 | A6 | ForeverDB's Druid stat orderings are usable guidance at the player's actual level | all scoring | they are the source's own words, scoped to levels 20–30 |
 | A7 | `C_TradeSkillUI.GetAllProfessionTradeSkillLines` exists and enumerates professions on Forever | profession scan | `/fc debug` |
 | A8 | Drop chances in the dataset, which originate from vmangos' Classic database, resemble Forever's | acquisition effort | cross-check against Everloot's 3-install figures |
@@ -141,9 +164,9 @@ Marked so a reviewer can attack them in priority order.
 |---|---|
 | addon static check (`tools/check_addon.py`) | **pass** — 22 Lua files, Interface 16001, no disallowed global writes, no dead Classic API calls |
 | Lua syntax gate (`luajit -bl`, every file) | **pass** |
-| pipeline tests (`pytest`) | **pass** — 40 tests |
+| pipeline tests (`pytest`) | **pass** — 46 tests |
 | data validation (`cli verify`) | **pass** — 6,782 / 4,851 / 39,450 rows |
-| addon engine tests (`luajit tests/lua/run.lua`) | **pass** — 82 assertions against the real generated dataset |
+| addon engine tests (`luajit tests/lua/run.lua`) | **pass** — 136 assertions against the real generated dataset |
 | CI (`.github/workflows/checks.yml`) | **pass** on `main` — the same script as locally, on a fresh clone |
 | **in-game smoke tests** | **not run.** All 8 blocking checks in `TEST_PLAN.md` §Live are open. |
 | UI rendering | **not tested.** Syntax-checked only. |
