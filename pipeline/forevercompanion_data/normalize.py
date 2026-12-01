@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 from .schema import Provenance
 from .sources import gblaku
+
+INSTANCES = json.loads((Path(__file__).resolve().parent.parent / "data" / "instances.json")
+                       .read_text())
 
 # Content phases. `current` is the phase the dataset is built for; anything later is not
 # obtainable yet and the gear engine must exclude it from "available now" (brief §17).
@@ -12,20 +18,39 @@ PHASES = [
     {"id": "raid-1", "name": "First raid tier", "opens": "2026-12-09"},
 ]
 CURRENT_PHASE = "pre-raid"
+# Not a phase: a marker for content we cannot place. Carried through so the addon can say
+# "unknown" instead of treating it as available (review finding F011).
+UNKNOWN_PHASE = "unknown"
+VALID_PHASES = {p["id"] for p in PHASES} | {UNKNOWN_PHASE}
 
 SOURCE_KINDS = {"drop", "vendor", "quest", "crafted", "container", "object"}
 
 
-def _prov(build: str, retrieved: str, confidence: str) -> dict:
+def _prov(build: str, retrieved: str, confidence: str, phase: str = CURRENT_PHASE) -> dict:
     return Provenance(
         source=gblaku.SOURCE,
         source_url=gblaku.BASE,
         retrieved=retrieved,
         client_build=build,
-        phase=CURRENT_PHASE,
+        phase=phase,
         confidence=confidence,
         licence=gblaku.LICENCE,
     ).as_dict()
+
+
+def phase_for_source(kind: str, zone: str | None) -> tuple[str, str]:
+    """Which content phase an acquisition row belongs to, and why.
+
+    Derived from the zone the item actually comes from, never from the dataset's build. A
+    Classic Era raid that nothing confirms for Forever is `unknown`, not `pre-raid`.
+    """
+    if zone:
+        for rule in INSTANCES["zones"]:
+            if rule["match"].lower() in zone.lower():
+                return rule["phase"], rule["note"]
+    elif kind in INSTANCES["unknownIfZoneMissing"]["kinds"]:
+        return UNKNOWN_PHASE, INSTANCES["unknownIfZoneMissing"]["note"]
+    return INSTANCES["defaultPhase"], INSTANCES["defaultNote"]
 
 
 def _stats(row: dict) -> dict:
@@ -83,21 +108,25 @@ def sources(rows, build: str, retrieved: str) -> dict:
         if kind not in SOURCE_KINDS:
             continue
         chance = row.get("chance")
+        zone = row.get("zone") or None
+        phase, phase_note = phase_for_source(kind, zone)
         rec = {
             "kind": kind,
             "sourceID": row.get("source_id") or None,
             "name": row.get("name") or None,
-            "zone": row.get("zone") or None,
+            "zone": zone,
             "minLevel": row.get("min_level") or None,
             "maxLevel": row.get("max_level") or None,
             "extra": row.get("extra") or None,
             # A drop chance from a Classic world database is a community estimate, never a
             # measured Forever figure. Absent stays absent: no fabricated 0.
             "chance": chance if chance else None,
+            "phaseNote": phase_note,
             "prov": _prov(
                 build,
                 retrieved,
                 "COMMUNITY_ESTIMATE" if chance else "HIGH_CONFIDENCE",
+                phase=phase,
             ),
         }
         out.setdefault(row["item_id"], []).append(rec)

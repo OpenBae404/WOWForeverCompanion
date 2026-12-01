@@ -2,7 +2,7 @@
 ## Title: ForeverCompanion
 ## Notes: Character progression advisor: what to equip, farm, craft and do next.
 ## Author: OpenBae404
-## Version: 0.1.0
+## Version: 0.1.0-alpha.2
 ## IconTexture: Interface\Icons\INV_Misc_Book_09
 ## SavedVariables: ForeverCompanionDB
 ## SavedVariablesPerCharacter: ForeverCompanionCharDB

@@ -179,8 +179,19 @@ function G.Usable(item, char, slotID)
         return false, "class restricted"
     end
 
-    local prof = ns.Data.Proficiency and ns.Data.Proficiency[char.class]
-    if prof then
+    -- Keyed by numeric class id. char.class is the LOCALISED name and must never be a key:
+    -- on a German client it is "Druidin", the lookup returned nil, and every proficiency
+    -- check was skipped (review finding F012).
+    local prof = ns.Data.Proficiency and ns.Data.Proficiency[char.classID]
+    if not prof then
+        -- Fail closed. Without a proficiency table we cannot say the item is wearable, so we
+        -- do not say it is. Better no recommendation than a wrong one.
+        if item.itemClass == "Armor" or item.itemClass == "Weapon" then
+            return false, string.format(
+                "no proficiency data for class id %s, so equipment cannot be checked",
+                tostring(char.classID))
+        end
+    else
         if item.itemClass == "Armor" then
             if not armorAllowed(prof, item, char.level or 1) then
                 return false, "armour or relic type not usable"
@@ -211,26 +222,29 @@ function G.Availability(itemID)
     if not sources or #sources == 0 then return "unknown", "no known source" end
 
     local currentIndex = ns.Util.PhaseIndex(ns.Data.Manifest and ns.Data.Manifest.currentPhase)
-    local sawFuture, sawUnknown = false, false
+    local future, unknown = nil, nil
     for _, ref in ipairs(sources) do
         local shared = ns.Data.Sources[ref.s]
         local prov = shared and ns.Data.Prov[shared.prov]
+        local where = shared and (shared.zone or shared.name) or "an unrecorded source"
         if not prov or not prov.phase then
-            sawUnknown = true
+            unknown = unknown or ("source phase not recorded: " .. where)
         else
             local index = ns.Util.PhaseIndex(prov.phase)
             if not index or not currentIndex then
-                sawUnknown = true
+                -- Phase "unknown" has no index on purpose: content nothing confirms for
+                -- Forever is not called obtainable (review finding F011).
+                unknown = unknown or (where .. ": not confirmed for Forever")
             elseif index <= currentIndex then
                 -- Content already unlocked stays unlocked: compare order, not equality.
-                return "confirmed", shared.kind
+                return "confirmed", shared.kind .. ": " .. where
             else
-                sawFuture = true
+                future = future or (where .. ": opens in a later content phase")
             end
         end
     end
-    if sawFuture and not sawUnknown then return "future", "only from a later content phase" end
-    return "unknown", "source phase not recorded"
+    if future then return "future", future end
+    return "unknown", unknown or "source phase not recorded"
 end
 
 function G.Item(itemID)
@@ -291,6 +305,7 @@ function G.Candidates(slotID, char, profileID, opts)
     if withClassic == nil then withClassic = includeClassic() end
 
     local out = {}
+    local excluded = 0
     for itemID, item, isClassic in iterateItems(withClassic) do
         if wanted[item.invType] and G.Usable(item, char, slotID) then
             local score = G.Score(item, profileID, char.level)
@@ -301,6 +316,8 @@ function G.Candidates(slotID, char, profileID, opts)
                 if candidate.owned or candidate.availability == "confirmed"
                     or not opts.requireObtainable then
                     out[#out + 1] = candidate
+                else
+                    excluded = excluded + 1
                 end
             end
         end
@@ -311,7 +328,14 @@ function G.Candidates(slotID, char, profileID, opts)
         return a.itemID < b.itemID
     end)
     while #out > limit do table.remove(out) end
+    G._excluded = (G._excluded or 0) + excluded
     return out
+end
+
+--- How many candidates the latest report dropped for not being obtainable in this phase.
+-- Reported in the UI so a short list is explained rather than looking like missing data.
+function G.LastExcludedCount()
+    return G._excluded or 0
 end
 
 --- Everything the character already owns that fits a slot, ranked, regardless of how it
@@ -353,6 +377,7 @@ function G.Report(char, profileID, opts)
             profileID, profile.minLevel, profile.maxLevel, char.level)
     end
 
+    G._excluded = 0
     local rows, bySlot = {}, {}
     for _, slot in ipairs(ns.Util.SLOTS) do
         local equippedID = char.equipped and char.equipped[slot.id]

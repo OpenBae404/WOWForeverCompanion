@@ -2,6 +2,43 @@
 
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.0-alpha.2] — 2026-12-01
+
+Fixes the four findings from the first live test. **Install this over alpha.1.**
+
+### Fixed
+- **Raid loot was recommended during the pre-raid phase** (F011). The pipeline stamped the
+  *dataset build's* phase onto every acquisition row, so all 39,450 of them compared equal to
+  the current phase and every item read as obtainable. Content phase is now derived from the
+  zone the item actually comes from, classified in `pipeline/data/instances.json` with a cited
+  reason per entry. Onyxia's Lair, Barrow Deeps and Hyjal Summit are the first raid tier;
+  Molten Core, Blackwing Lair, both Ahn'Qiraj raids, Naxxramas and Zul'Gurub are **unknown**,
+  because nothing confirms them for Forever. 14,058 rows are now unknown and 2,126 items are no
+  longer offered. The build fails if every row lands in the current phase.
+- **On a German client every equipment proficiency check was skipped** (F012). `UnitClass`'s
+  first return is localised — `"Druidin"` — and it was used as the key into an
+  English-keyed table, so the lookup returned nil. The scanner now stores the canonical token
+  and numeric class id separately from the display name, `Proficiency.lua` is keyed by class id,
+  and the check **fails closed**: no proficiency table means equipment is refused, not allowed.
+- **The profession list showed every skill line the client knows**, including internal `[DNT]`
+  entries at 0/0 (F013). Now reads `GetProfessions()` / `GetProfessionInfo()`, filters internal
+  and deprecated names, and reports nothing rather than everything when the API is absent.
+  Also fixed: `GetProfessions()` returns nils between values, so professions after an empty
+  slot were being dropped.
+- **The dashboard did not show what each recommendation rested on** (F014). Every top-upgrade
+  row now states whether its stats come from the Forever client or from Classic data, whether
+  the item is obtainable now, and why not when it is not.
+
+### Added
+- 18 missing German strings, so a deDE client no longer falls back to English mid-sentence.
+- `Gear.LastExcludedCount`, surfaced in the UI, so a short list is explained.
+- `docs/live-tests/2026-12-01-alpha1.md`: the first live-test record.
+
+### Tests
+52 pipeline tests and **181** engine assertions. The Lua stub now returns the German female
+class name by default and models the real profession API, so both P0s stay fixed. The five
+items reported from the live client are named individually in a regression test.
+
 ## [0.1.0-alpha.1] — 2026-12-01
 
 First installable build. Offline-verified only; nothing has run in the game.

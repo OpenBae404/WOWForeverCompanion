@@ -29,14 +29,24 @@ def item(item_id=1, **over):
 def source_row(**over):
     rec = {"kind": "drop", "sourceID": 3, "name": "Herod", "zone": "SM",
            "minLevel": 40, "maxLevel": 40, "extra": None, "chance": 25.0,
+           "phaseNote": "dungeon content, available since launch",
            "prov": prov(confidence="COMMUNITY_ESTIMATE")}
     rec.update(over)
     return rec
 
 
 def base():
-    return {1: item()}, {2: item(2, prov=prov(confidence="CLASSIC_DERIVED"))}, \
-        {1: [source_row()]}, {"Druid": {"weapons": ["Staff"], "armor": {"Leather": 1}}}
+    # One row off the current phase, because the classifier is required to classify
+    # something: a dataset where every row is "available now" is how raid loot was
+    # recommended during pre-raid (F011).
+    return (
+        {1: item()},
+        {2: item(2, prov=prov(confidence="CLASSIC_DERIVED"))},
+        {1: [source_row(),
+             source_row(zone="Naxxramas", phaseNote="not confirmed for Forever",
+                        prov=prov(phase="unknown"))]},
+        {11: {"name": "Druid", "weapons": ["Staff"], "armor": {"Leather": 1}}},
+    )
 
 
 def test_a_well_formed_dataset_passes():
@@ -82,10 +92,25 @@ def test_zero_drop_chance_fails():
                validate.validate(forever, classic, srcs, prof, BUILD))
 
 
-def test_future_phase_row_is_not_obtainable():
+def test_an_unknown_phase_value_is_rejected():
     forever, classic, srcs, prof = base()
-    srcs[1] = [source_row(prov=prov(phase="raid-1"))]
-    assert any("future-phase row" in e for e in
+    srcs[1] = [source_row(prov=prov(phase="someday"))]
+    assert any("is not one of" in e for e in
+               validate.validate(forever, classic, srcs, prof, BUILD))
+
+
+def test_a_row_without_a_recorded_phase_reason_is_rejected():
+    forever, classic, srcs, prof = base()
+    srcs[1] = [source_row(phaseNote=None)]
+    assert any("no reason recorded for its phase" in e for e in
+               validate.validate(forever, classic, srcs, prof, BUILD))
+
+
+def test_a_dataset_where_nothing_is_classified_is_rejected():
+    """F011's root cause: every row stamped with the build's phase, so all looked available."""
+    forever, classic, srcs, prof = base()
+    srcs[1] = [source_row()]
+    assert any("the zone classifier did" in e for e in
                validate.validate(forever, classic, srcs, prof, BUILD))
 
 

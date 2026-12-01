@@ -36,22 +36,52 @@ local function readBags()
     return out, false
 end
 
+-- Skill lines the client exposes but no player has learned: internal and test entries.
+local PROFESSION_NAME_BLOCKLIST = { "%[DNT%]", "^Test ", " Test$", "^zzOld", "Deprecated" }
+
+local function looksInternal(name)
+    if not name or name == "" then return true end
+    for _, pattern in ipairs(PROFESSION_NAME_BLOCKLIST) do
+        if name:find(pattern) then return true end
+    end
+    return false
+end
+
+--- Professions the player has actually learned.
+-- GetAllProfessionTradeSkillLines enumerates every line the client knows, learned or not,
+-- including internal "[DNT]" entries, which is why the first live test showed a long list of
+-- 0/0 professions (review finding F013). GetProfessions returns only the player's own.
 local function readProfessions()
     local out, partial = {}, false
-    if type(C_TradeSkillUI) ~= "table" or not C_TradeSkillUI.GetAllProfessionTradeSkillLines then
-        return out, true
+    if type(GetProfessions) ~= "function" or type(GetProfessionInfo) ~= "function" then
+        -- Fail closed: report nothing and say it is unread, rather than listing everything.
+        return out, "GetProfessions unavailable"
     end
-    for _, lineID in ipairs(C_TradeSkillUI.GetAllProfessionTradeSkillLines() or {}) do
-        local info = C_TradeSkillUI.GetProfessionInfoBySkillLineID
-            and C_TradeSkillUI.GetProfessionInfoBySkillLineID(lineID)
-        if info then
-            out[lineID] = {
-                name = info.professionName,
-                rank = ns.Restrictions.Safe(info.skillLevel),
-                max = ns.Restrictions.Safe(info.maxSkillLevel),
-            }
-        else
-            partial = true
+
+    -- GetProfessions returns five values: primary 1, primary 2, archaeology, fishing,
+    -- cooking. Any of them can be nil, so the returns must be read by position. Collecting
+    -- them with `{ GetProfessions() }` leaves holes and `ipairs` stops at the first one,
+    -- which silently dropped every profession after a missing slot.
+    local indices = {}
+    for slot = 1, 5 do
+        local index = select(slot, GetProfessions())
+        if index then indices[#indices + 1] = index end
+    end
+    if #indices == 0 then return out, false end
+
+    for _, index in ipairs(indices) do
+        if index then
+            local name, _, rank, maxRank, _, _, skillLine = GetProfessionInfo(index)
+            rank = ns.Restrictions.Safe(rank)
+            maxRank = ns.Restrictions.Safe(maxRank)
+            if looksInternal(name) then
+                -- Skip silently: an internal line is not the player's profession.
+            elseif not skillLine then
+                partial = true
+            else
+                -- A learned profession has a maximum; a rank of 0 is still shown, as 0/max.
+                out[skillLine] = { name = name, rank = rank, max = maxRank }
+            end
         end
     end
     return out, partial
@@ -83,14 +113,18 @@ function S.Scan()
     if not char then return nil, "no character GUID yet" end
 
     local name, surname = UnitName("player")
-    local className, _, classID = UnitClass("player")
+    -- UnitClass returns the LOCALISED name first ("Druidin" on a German client), then the
+    -- canonical token, then the numeric id. Only the last two are safe to key data by
+    -- (review finding F012).
+    local className, classFile, classID = UnitClass("player")
     local partial = {}
 
     char.guid = key
     char.name = name
     char.surname = surname
-    char.class = className
-    char.classID = classID
+    char.class = className        -- localised, for display only. Never a lookup key.
+    char.classFile = classFile    -- canonical token, e.g. "DRUID"
+    char.classID = classID        -- numeric id, the key the data is built around
     char.race = select(2, UnitRace("player"))
     char.faction = UnitFactionGroup("player")
     char.level = UnitLevel("player")
@@ -110,7 +144,7 @@ function S.Scan()
 
     local professions, profPartial = readProfessions()
     char.professions = professions
-    if profPartial then partial.professions = true end
+    if profPartial then partial.professions = profPartial end
 
     local trees, treeError = ns.Role.ReadTrees()
     char.traits = { trees = trees }

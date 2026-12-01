@@ -63,18 +63,32 @@ def item_sources(db_path: Path, item_ids: set[int]):
                 yield dict(row)
 
 
+# The dataset names classes in English. The addon must key by class ID, because
+# UnitClass()'s first return is localised ("Druidin" on a German client) and a name lookup
+# silently returns nil there, skipping every proficiency check (review finding F012).
+CLASS_IDS = {
+    "Warrior": 1, "Paladin": 2, "Hunter": 3, "Rogue": 4, "Priest": 5,
+    "Shaman": 7, "Mage": 8, "Warlock": 9, "Druid": 11,
+}
+
+
 def proficiency(db_path: Path) -> dict:
-    """Class -> {weapons: [...], armor: {type: from_level}}."""
-    out: dict[str, dict] = {}
+    """Class ID -> {name, weapons: [...], armor: {type: from_level}}."""
+    out: dict[int, dict] = {}
+
+    def bucket(class_name: str):
+        class_id = CLASS_IDS.get(class_name)
+        if class_id is None:
+            raise ValueError(f"no class id for {class_name!r}; refusing to emit a partial table")
+        return out.setdefault(class_id, {"name": class_name, "weapons": [], "armor": {}})
+
     with _connect(db_path) as conn:
-        for row in conn.execute("SELECT class, subclass FROM proficiency ORDER BY class, subclass"):
-            out.setdefault(row["class"], {"weapons": [], "armor": {}})["weapons"].append(
-                row["subclass"]
-            )
+        for row in conn.execute(
+            "SELECT class, subclass FROM proficiency ORDER BY class, subclass"
+        ):
+            bucket(row["class"])["weapons"].append(row["subclass"])
         for row in conn.execute(
             "SELECT class, armor, from_level FROM armor_proficiency ORDER BY class, armor"
         ):
-            out.setdefault(row["class"], {"weapons": [], "armor": {}})["armor"][row["armor"]] = (
-                row["from_level"]
-            )
+            bucket(row["class"])["armor"][row["armor"]] = row["from_level"]
     return out

@@ -41,6 +41,12 @@ L.CLASSIC_COUNT = "%d recommendation(s) below rest on Classic-derived stats, mar
 L.METHOD_PUBLISHED = "published stat weights, used as given"
 L.METHOD_ORDERING = "a stat ordering, scaled by measured item magnitudes (weaker evidence)"
 L.UNMAPPED = "Not scored: %s — %s"
+L.FOREVER_CLIENT_STATS = "Forever client stats"
+L.AVAIL_CONFIRMED = "obtainable now"
+L.AVAIL_FUTURE = "later content phase"
+L.AVAIL_UNKNOWN = "availability unknown"
+L.EXCLUDED_NOT_OBTAINABLE = "%d higher-scoring item(s) were left out: not obtainable in the current content phase, or their source is not confirmed for Forever."
+L.PROFESSIONS_UNREAD = "could not be read"
 
 L.SLOT_HEAD = "Head"
 L.SLOT_NECK = "Neck"

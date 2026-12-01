@@ -34,7 +34,10 @@ Enum = { AddOnRestrictionType = { Combat = 0, Encounter = 1, ChallengeMode = 2,
 
 function UnitGUID() return "Player-1-ABCDEF01" end
 function UnitName() return "Tester", "Oakenheart" end
-function UnitClass() return "Druid", "DRUID", 11 end
+-- The first return is LOCALISED. The stub defaults to the German female form, which is
+-- exactly what broke proficiency checks on the first live test (review finding F012).
+stub.localisedClass = "Druidin"
+function UnitClass() return stub.localisedClass, "DRUID", 11 end
 function UnitRace() return "Tauren", "Tauren" end
 function UnitFactionGroup() return "Horde" end
 function UnitLevel() return stub.level or 29 end
@@ -48,7 +51,32 @@ C_Container = {
     GetContainerNumSlots = function() return 0 end,
     GetContainerItemInfo = function() return nil end,
 }
-C_TradeSkillUI = {}
+C_TradeSkillUI = {
+    -- Enumerates every skill line the client knows, learned or not, including internal ones.
+    GetAllProfessionTradeSkillLines = function()
+        return { 171, 164, 999, 998 }
+    end,
+    GetProfessionInfoBySkillLineID = function(id)
+        local names = { [171] = "Alchemy", [164] = "Blacksmithing",
+                        [999] = "Test Profession [DNT]", [998] = "zzOldTailoring" }
+        return { professionName = names[id], skillLevel = 0, maxSkillLevel = 0 }
+    end,
+}
+
+-- The retail API: only the player's own professions.
+stub.professions = { 171, nil, nil, 356, 185 }
+function GetProfessions() return unpack(stub.professions, 1, 5) end
+function GetProfessionInfo(index)
+    local rows = {
+        [171] = { "Alchemy", nil, 300, 300, 0, 0, 171 },
+        [356] = { "Fishing", nil, 150, 300, 0, 0, 356 },
+        [185] = { "Cooking", nil, 225, 300, 0, 0, 185 },
+        [999] = { "Test Profession [DNT]", nil, 0, 0, 0, 0, 999 },
+    }
+    local r = rows[index]
+    if not r then return nil end
+    return r[1], r[2], r[3], r[4], r[5], r[6], r[7]
+end
 C_Reputation = {}
 C_Traits = nil
 C_ClassTalents = nil

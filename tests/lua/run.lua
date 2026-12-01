@@ -49,7 +49,7 @@ function T.nilish(value, label)
 end
 
 for _, name in ipairs({ "test_restrictions", "test_util", "test_role", "test_gear",
-                        "test_data" }) do
+                        "test_data", "test_scanner", "test_availability" }) do
     local chunk, err = loadfile(root .. "/tests/lua/" .. name .. ".lua")
     if not chunk then error("load " .. name .. ": " .. tostring(err)) end
     print("== " .. name)

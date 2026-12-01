@@ -1,0 +1,103 @@
+{
+  "_comment": [
+    "Content-phase classification per source zone. Review finding F011 (P0-LIVE-001): the",
+    "pipeline previously stamped the dataset BUILD's phase onto every acquisition row, so",
+    "every item read as obtainable now, and Naxxramas and Ahn'Qiraj loot was recommended",
+    "during the pre-raid phase. A row's phase must come from where the item actually drops.",
+    "",
+    "Phases: 'pre-raid' = available since launch. 'raid-1' = the first raid tier, opening",
+    "2026-12-09. 'unknown' = we cannot say, so the addon must not call it obtainable.",
+    "",
+    "A classic raid that Blizzard has not confirmed for Forever is 'unknown', NOT 'pre-raid'",
+    "and NOT 'raid-1'. Forever is its own content line; assuming Classic Era's raid roster",
+    "carries over is exactly the substitution this project forbids."
+  ],
+  "defaultPhase": "pre-raid",
+  "defaultNote": "open-world, dungeon, vendor, quest or crafted content, available since launch",
+  "zones": [
+    {
+      "match": "Onyxia's Lair",
+      "phase": "raid-1",
+      "kind": "raid",
+      "note": "Confirmed by ForeverDB as opening 2026-12-09 together with Barrow Deeps and Hyjal Summit.",
+      "source_url": "https://foreverdb.net/article/wow-forever-raids-open-9-december-everything-to-prepare",
+      "retrieved": "2026-12-01"
+    },
+    {
+      "match": "Barrow Deeps",
+      "phase": "raid-1",
+      "kind": "raid",
+      "note": "Forever-original raid, confirmed opening 2026-12-09. No loot rows carry this zone in the current dataset.",
+      "source_url": "https://foreverdb.net/article/wow-forever-raids-open-9-december-everything-to-prepare",
+      "retrieved": "2026-12-01"
+    },
+    {
+      "match": "Hyjal Summit",
+      "phase": "raid-1",
+      "kind": "raid",
+      "note": "Forever-original raid, confirmed opening 2026-12-09. No loot rows carry this zone in the current dataset.",
+      "source_url": "https://foreverdb.net/article/wow-forever-raids-open-9-december-everything-to-prepare",
+      "retrieved": "2026-12-01"
+    },
+    {
+      "match": "Molten Core",
+      "phase": "unknown",
+      "kind": "raid",
+      "note": "A Classic Era raid. Never confirmed present or open in Forever by any source we have. Its loot rows come from vmangos' Classic database.",
+      "source_url": "https://foreverdb.net/article/wow-forever-raids-open-9-december-everything-to-prepare",
+      "retrieved": "2026-12-01"
+    },
+    {
+      "match": "Blackwing Lair",
+      "phase": "unknown",
+      "kind": "raid",
+      "note": "A Classic Era raid, not confirmed for Forever. Source of Drake Fang Talisman, which the first live test saw recommended during pre-raid.",
+      "source_url": "https://foreverdb.net/article/wow-forever-raids-open-9-december-everything-to-prepare",
+      "retrieved": "2026-12-01"
+    },
+    {
+      "match": "Ahn'Qiraj Temple",
+      "phase": "unknown",
+      "kind": "raid",
+      "note": "A Classic Era raid, not confirmed for Forever. Source of Gloves of Enforcement, which the first live test saw recommended during pre-raid.",
+      "source_url": "https://foreverdb.net/article/wow-forever-raids-open-9-december-everything-to-prepare",
+      "retrieved": "2026-12-01"
+    },
+    {
+      "match": "Ruins Ahn'Qiraj",
+      "phase": "unknown",
+      "kind": "raid",
+      "note": "A Classic Era raid, not confirmed for Forever.",
+      "source_url": "https://foreverdb.net/article/wow-forever-raids-open-9-december-everything-to-prepare",
+      "retrieved": "2026-12-01"
+    },
+    {
+      "match": "Ruins of Ahn'Qiraj",
+      "phase": "unknown",
+      "kind": "raid",
+      "note": "Alternate spelling of the same Classic Era raid.",
+      "source_url": "https://foreverdb.net/article/wow-forever-raids-open-9-december-everything-to-prepare",
+      "retrieved": "2026-12-01"
+    },
+    {
+      "match": "Naxxramas",
+      "phase": "unknown",
+      "kind": "raid",
+      "note": "A Classic Era raid, not confirmed for Forever. Source of the Bonescythe set, three pieces of which the first live test saw recommended during pre-raid.",
+      "source_url": "https://foreverdb.net/article/wow-forever-raids-open-9-december-everything-to-prepare",
+      "retrieved": "2026-12-01"
+    },
+    {
+      "match": "Zul'Gurub",
+      "phase": "unknown",
+      "kind": "raid",
+      "note": "A Classic Era raid, not confirmed for Forever.",
+      "source_url": "https://foreverdb.net/article/wow-forever-raids-open-9-december-everything-to-prepare",
+      "retrieved": "2026-12-01"
+    }
+  ],
+  "unknownIfZoneMissing": {
+    "kinds": ["drop", "container", "object"],
+    "note": "A drop or container with no zone recorded cannot be placed in a phase, so it is unknown rather than assumed available. Vendors, quests and crafted recipes are launch content and stay pre-raid."
+  }
+}

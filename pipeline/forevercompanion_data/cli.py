@@ -77,16 +77,27 @@ def cmd_report(args) -> int:
         c = rec["prov"]["confidence"]
         by_conf[c] = by_conf.get(c, 0) + 1
     kinds: dict[str, int] = {}
+    phases: dict[str, int] = {}
     chanceless = 0
     for rows in srcs.values():
         for rec in rows:
             kinds[rec["kind"]] = kinds.get(rec["kind"], 0) + 1
+            phase = rec["prov"]["phase"]
+            phases[phase] = phases.get(phase, 0) + 1
             if rec["chance"] is None:
                 chanceless += 1
+
+    # Items with no acquisition row in the current phase cannot be obtained now.
+    unobtainable = 0
+    for item_id, rows in srcs.items():
+        if not any(r["prov"]["phase"] == normalize.CURRENT_PHASE for r in rows):
+            unobtainable += 1
     print(f"client build       {build}")
     print(f"source counts      {meta['counts']}")
     print(f"items by confidence {by_conf}")
     print(f"source rows by kind {kinds}")
+    print(f"source rows by phase {phases}")
+    print(f"items with no source in the current phase (not obtainable now) {unobtainable}")
     print(f"source rows with no drop chance (rendered [?]) {chanceless}")
     print(f"items with no known source at all  "
           f"{len((set(forever) | set(classic)) - set(srcs))}")

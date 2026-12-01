@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .normalize import CURRENT_PHASE, PHASES, SOURCE_KINDS
+from .normalize import CURRENT_PHASE, SOURCE_KINDS, VALID_PHASES
 from .schema import CONFIDENCE, ENVELOPE_FIELDS
 
 
@@ -49,7 +49,6 @@ def validate(forever: dict, classic: dict, srcs: dict, prof: dict, build: str) -
                 errors.append(f"{where}: not equippable but present in the gear dataset")
 
     known = set(forever) | set(classic)
-    phase_ids = {p["id"] for p in PHASES}
     for item_id, rows in srcs.items():
         if item_id not in known:
             errors.append(f"source rows for unknown item {item_id}")
@@ -61,10 +60,21 @@ def validate(forever: dict, classic: dict, srcs: dict, prof: dict, build: str) -
             if rec.get("chance") == 0:
                 errors.append(f"{where}: drop chance 0 — absent must stay absent, not zero")
             phase = rec.get("prov", {}).get("phase")
-            if phase not in phase_ids:
-                errors.append(f"{where}: unknown phase {phase!r}")
-            if phase != CURRENT_PHASE:
-                errors.append(f"{where}: future-phase row in the obtainable dataset")
+            if phase not in VALID_PHASES:
+                errors.append(f"{where}: phase {phase!r} is not one of {sorted(VALID_PHASES)}")
+            if not rec.get("phaseNote"):
+                errors.append(f"{where}: no reason recorded for its phase")
+
+    phases: dict[str, int] = {}
+    for rows in srcs.values():
+        for rec in rows:
+            phase = rec.get("prov", {}).get("phase")
+            phases[phase] = phases.get(phase, 0) + 1
+    off_current = sum(n for phase, n in phases.items() if phase != CURRENT_PHASE)
+    if off_current == 0:
+        errors.append(
+            "every acquisition row landed in the current phase: the zone classifier did "
+            "nothing, which is how raid loot was recommended during pre-raid (F011)")
 
     if not prof:
         errors.append("no proficiency data: the gear engine cannot filter by class")

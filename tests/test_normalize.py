@@ -72,3 +72,38 @@ def test_unknown_source_kind_is_dropped():
              "zone": None, "min_level": None, "max_level": None, "extra": None,
              "chance": None}]
     assert normalize.sources(rows, BUILD, WHEN) == {}
+
+
+def test_phase_comes_from_the_zone_not_from_the_build():
+    """F011: a raid zone must not inherit the dataset build's phase."""
+    assert normalize.phase_for_source("drop", "Durotar")[0] == "pre-raid"
+    assert normalize.phase_for_source("drop", "Onyxia's Lair (raid)")[0] == "raid-1"
+    # A Classic Era raid nothing confirms for Forever is unknown, never available now.
+    for zone in ("Naxxramas", "Blackwing Lair (raid)", "Ahn'Qiraj Temple (raid)",
+                 "Molten Core (raid)", "Zul'Gurub (raid)"):
+        assert normalize.phase_for_source("drop", zone)[0] == "unknown", zone
+
+
+def test_every_phase_carries_a_written_reason():
+    for kind, zone in (("drop", "Durotar"), ("drop", "Naxxramas"), ("drop", None),
+                       ("vendor", None)):
+        phase, note = normalize.phase_for_source(kind, zone)
+        assert note and len(note) > 10, (kind, zone, phase)
+
+
+def test_a_drop_with_no_zone_cannot_be_placed():
+    assert normalize.phase_for_source("drop", None)[0] == "unknown"
+    # A vendor or quest is launch content and stays available.
+    assert normalize.phase_for_source("vendor", None)[0] == "pre-raid"
+    assert normalize.phase_for_source("quest", None)[0] == "pre-raid"
+
+
+def test_source_rows_carry_their_derived_phase():
+    rows = [
+        {"item_id": 1, "kind": "drop", "source_id": 1, "name": "Ebonroc",
+         "zone": "Blackwing Lair (raid)", "min_level": 63, "max_level": 63,
+         "extra": None, "chance": None},
+    ]
+    out = normalize.sources(rows, BUILD, WHEN)
+    assert out[1][0]["prov"]["phase"] == "unknown"
+    assert out[1][0]["phaseNote"]

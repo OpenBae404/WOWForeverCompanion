@@ -202,6 +202,99 @@ answers the core of P0-002 with evidence rather than with a better heuristic.
   either repository; the tree was scanned before each push.
 - **Action:** none on the repositories. Recorded here so the sequence is on the record.
 
+## Round 2 — first live test, v0.1.0-alpha.1, 2026-12-01
+
+Four findings from the first in-game run. **All four accepted.** Full session record in
+[`docs/live-tests/2026-12-01-alpha1.md`](docs/live-tests/2026-12-01-alpha1.md).
+
+Both P0s were caused by things offline testing structurally could not see: a German client and a
+level 60 character. 136 engine assertions passed while both bugs were live.
+
+### F011 — raid loot recommended during the pre-raid phase
+- **Checkpoint:** C4 · **Maps to:** P0-LIVE-001 · **Status:** **accepted**
+- **Claim:** the dashboard recommended five items from Ahn'Qiraj Temple, Naxxramas and
+  Blackwing Lair while the phase was pre-raid.
+- **Reproduction:** all five confirmed in the dataset with those zones —
+  `Gloves of Enforcement` 21672, `Bonescythe Pauldrons` 22479, `Legplates` 22477,
+  `Waistguard` 22482, `Drake Fang Talisman` 19406.
+- **Root cause, and it was mine.** `normalize.py` stamped `phase = CURRENT_PHASE` on **every**
+  acquisition row, taking the phase from the *dataset build* rather than from where the item
+  comes from. So `Gear.Availability` compared `pre-raid == pre-raid` for all 39,450 rows and
+  answered "confirmed" for everything. The F007 fix in round 1 made the comparison correct and
+  left the input fabricated — a validator checking the shape of a field whose value was invented.
+  This is precisely the failure mode `CLAUDE.md` rule 1 exists to prevent, committed by the
+  pipeline against itself.
+- **Fix:** `pipeline/data/instances.json` classifies content phase per source zone, cited.
+  Onyxia's Lair, Barrow Deeps and Hyjal Summit are `raid-1` (ForeverDB: opening 2026-12-09).
+  Molten Core, Blackwing Lair, both Ahn'Qiraj raids, Naxxramas and Zul'Gurub are **`unknown`** —
+  Classic Era raids that no source confirms for Forever, so the addon must not call them
+  obtainable. A drop or container with no recorded zone is also `unknown`. Every row now carries
+  a written `phaseNote` for why it landed where it did.
+- **Distribution after the fix:** 25,275 rows `pre-raid`, 14,058 `unknown`, 117 `raid-1`.
+  2,126 items have no source in the current phase and are no longer offered.
+- **Guards added:** `validate` rejects a row with no phase reason, rejects an unrecognised phase
+  value, and **fails the build if every row lands in the current phase** — the exact shape of
+  this bug. `Gear.Availability` now names the blocking instance. The UI reports how many
+  higher-scoring items were excluded, so a short list is explained rather than looking broken.
+- **Tests:** `test_availability.lua` asserts each of the five named items is not confirmed and
+  reaches no acquire list; `test_normalize.py` asserts the zone classification directly.
+
+### F012 — a localised class name used as a data key
+- **Maps to:** P0-LIVE-002 · **Status:** **accepted**
+- **Claim:** `Scanner.lua` stored `UnitClass("player")`'s first return, which is localised, and
+  `Gear.Usable` looked up `Proficiency[char.class]`. On a German client that is `"Druidin"`
+  against English keys, so the lookup returned nil and **every proficiency check was skipped.**
+- **Evaluation:** correct, precise, and the reviewer identified the exact mechanism. A Druid
+  could have been offered plate, mail, a shield or a sword. It did not show in the reported
+  output only because the top-scoring items happened to be leather.
+- **Fix:** the scanner now stores `class` (localised, display only), `classFile` (the canonical
+  token) and `classID` (numeric). `Proficiency.lua` is **emitted keyed by numeric class id**,
+  with the English name as a field. `Gear.Usable` keys by `classID` and **fails closed**: with
+  no proficiency table for the class it refuses armour and weapons outright and says why, rather
+  than passing them through.
+- **Tests:** the Lua stub's `UnitClass` now returns the German female form `"Druidin"` by
+  default, so the bug is reproducible offline forever. `test_scanner.lua` asserts proficiency
+  resolves by id, is *not* reachable by the localised name, that a German-client Druid is still
+  refused plate, and that an unknown class id refuses equipment instead of skipping the check.
+
+### F013 — the profession scanner listed every skill line the client knows
+- **Maps to:** P1-LIVE-003 · **Status:** **accepted**
+- **Claim:** nearly every profession appeared, repeatedly, all 0/0, including internal
+  `Test Profession [DNT]` entries.
+- **Evaluation:** correct. `C_TradeSkillUI.GetAllProfessionTradeSkillLines()` enumerates every
+  line the client knows, learned or not. Wrong API for the question "what does this player know".
+- **Fix:** uses `GetProfessions()` / `GetProfessionInfo()`, which return only the player's own,
+  with real rank and maximum; internal, test and deprecated names are filtered by pattern; and
+  it **fails closed** — if the API is absent it reports nothing and records the gap as unread,
+  rather than listing everything.
+- **A second bug the new test found:** `GetProfessions()` returns five positional values and any
+  of them can be nil. Collecting them with `{ GetProfessions() }` leaves holes, and `ipairs`
+  stops at the first one — so professions after an empty slot were silently dropped. Now read
+  by position with `select`.
+- **Tests:** `test_scanner.lua` asserts the three learned lines are reported with real maxima,
+  that `[DNT]`, `zzOld` and merely-known lines are not, and that a missing API invents nothing.
+
+### F014 — the dashboard did not show what a recommendation rested on
+- **Maps to:** P1-LIVE-004 · **Status:** **accepted**
+- **Evaluation:** correct, and it compounded F011: an unobtainable raid item looked exactly like
+  a confirmed upgrade. The Gear tab had the markers; the dashboard, which is what the user
+  actually reads, did not.
+- **Fix:** every top-upgrade row now carries a second line stating whether the stats come from
+  the Forever client or from Classic data, and whether the item is obtainable now, in a later
+  phase, or unknown — with the source note beside it. Acquirable recommendations default to
+  confirmed-only, and the count of excluded items is shown.
+- **Not accepted as stated:** "show Classic-derived alternatives separately or by explicit
+  opt-in". Keeping them visible but marked is the round-1 F002 decision and the reasoning has
+  not changed; what was missing was the marking, which is now there on both tabs.
+
+### F015 — UI layout and incomplete German localisation
+- **Maps to:** P2-LIVE-005 · **Status:** **accepted, partly deferred**
+- **Done:** the German locale gained the 18 strings added since it was written, so the dashboard
+  and gear tab no longer fall back to English mid-sentence on a deDE client.
+- **Deferred to `phase/3-progression-planner`:** side-by-side equipped-versus-recommended
+  comparison, separating current-content from future-content recommendations as a browsable
+  preview rather than an exclusion, and the dashboard layout itself.
+
 ## Round 1 — what was deferred
 
 | Item | Where it goes |

@@ -4,8 +4,10 @@ The single file an independent reviewer should read first. It states what is bui
 what is assumed, and what has actually been tested — including what has *not*.
 
 **Repository:** <https://github.com/OpenBae404/ForeverCompanion> (private)
-**Last updated:** 2026-12-01 · **Branch:** `main` · **Release:** `v0.1.0-alpha.1` (pre-release)
-**Phase:** 2 (functional MVP) shipped as an installable alpha, **zero in-game verification**
+**First live test done 2026-12-01** — the addon loads and runs on build `71139`. Two P0 defects
+found that offline testing could not see. See `docs/live-tests/2026-12-01-alpha1.md`.
+**Last updated:** 2026-12-01 · **Branch:** `main` · **Release:** `v0.1.0-alpha.2` (pre-release)
+**Phase:** 2 (functional MVP), alpha.2, **partially verified in game**
 
 Reproduce every claim in §8 with `./tools/check.sh`. CI runs the same script on every push and
 pull request, so the Actions tab is an independent record of the test results below.
@@ -13,6 +15,31 @@ pull request, so the Actions tab is an independent record of the test results be
 ---
 
 ## 0. Since the last handoff
+
+**Round 2 — the first live test happened.** The addon initialised, rendered, loaded all eleven
+data modules, scanned a level 60 deDE Skyborne Druid and produced recommendations. Four findings,
+two of them P0, all four fixed in alpha.2:
+
+- **F011:** the pipeline was stamping the dataset *build's* phase onto every acquisition row, so
+  Naxxramas, Blackwing Lair and Ahn'Qiraj loot was recommended during pre-raid. Phase is now
+  derived from the item's own source zone, cited per entry; 14,058 rows are `unknown`.
+- **F012:** `UnitClass`'s localised first return was used as a data key, so on a German client
+  **every equipment proficiency check was skipped.** Now keyed by numeric class id and failing
+  closed.
+- **F013:** the profession scanner used the wrong API and listed every skill line the client
+  knows. A second bug surfaced while fixing it: `GetProfessions()` returns nils between values.
+- **F014:** the dashboard did not show what each recommendation rested on.
+
+**What this says about the test suite:** 136 offline assertions passed while both P0s were live.
+Neither was findable offline — one needed a German locale, the other a level 60 character whose
+best-scoring items are raid loot. The stub now defaults to `"Druidin"` and the five reported
+items are named in a regression test, so neither can come back silently.
+
+### Still unverified after live test 1
+SavedVariables across a cold restart · inventory accuracy against the bags · automatic
+talent-based role inference (the role was pinned by hand) · behaviour under combat restriction ·
+bank access · item tooltips · memory and load time.
+
 
 - **Round 1 review evaluated:** 10 findings, 8 accepted, 2 accepted with changes, 1 rejected.
   Full reasoning in `REVIEW_FINDINGS.md`. Each accepted fix has a regression test.
@@ -164,11 +191,11 @@ Marked so a reviewer can attack them in priority order.
 |---|---|
 | addon static check (`tools/check_addon.py`) | **pass** — 22 Lua files, Interface 16001, no disallowed global writes, no dead Classic API calls |
 | Lua syntax gate (`luajit -bl`, every file) | **pass** |
-| pipeline tests (`pytest`) | **pass** — 46 tests |
+| pipeline tests (`pytest`) | **pass** — 52 tests |
 | data validation (`cli verify`) | **pass** — 6,782 / 4,851 / 39,450 rows |
-| addon engine tests (`luajit tests/lua/run.lua`) | **pass** — 136 assertions against the real generated dataset |
+| addon engine tests (`luajit tests/lua/run.lua`) | **pass** — 181 assertions against the real generated dataset |
 | CI (`.github/workflows/checks.yml`) | **pass** on `main` — the same script as locally, on a fresh clone |
-| **in-game smoke tests** | **not run.** All 8 blocking checks in `TEST_PLAN.md` §Live are open. |
+| **in-game smoke tests** | **partially run, 2026-12-01.** Load, UI, scan, dataset, recommendations, slash commands and restriction detection confirmed on build `71139`. SavedVariables persistence, inventory accuracy, automatic role inference, combat behaviour, bank, tooltips and performance remain open. |
 | UI rendering | **not tested.** Syntax-checked only. |
 | `deDE` strings in the client | **not tested.** |
 | multi-character / multi-role SavedVariables | **not tested in game.** |
