@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.cache/
+build/
+dist/
+pipeline/.cache/
+*.db
+*.sqlite
+
+.venv/

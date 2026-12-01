@@ -1,0 +1,114 @@
+import pytest
+
+from forevercompanion_data import validate
+from forevercompanion_data.schema import Provenance
+
+BUILD = "1.60.1.71139"
+
+
+def prov(**over):
+    base = dict(
+        source="gblaku-kb",
+        source_url="https://gblaku.github.io/wow-forever-kb/",
+        retrieved="2026-12-01",
+        client_build=BUILD,
+        phase="pre-raid",
+        confidence="HIGH_CONFIDENCE",
+        licence="unlicensed-upstream",
+    )
+    base.update(over)
+    return Provenance(**base).as_dict()
+
+
+def item(item_id=1, **over):
+    rec = {"id": item_id, "name": "Thing", "invType": 17, "prov": prov()}
+    rec.update(over)
+    return rec
+
+
+def source_row(**over):
+    rec = {"kind": "drop", "sourceID": 3, "name": "Herod", "zone": "SM",
+           "minLevel": 40, "maxLevel": 40, "extra": None, "chance": 25.0,
+           "prov": prov(confidence="COMMUNITY_ESTIMATE")}
+    rec.update(over)
+    return rec
+
+
+def base():
+    return {1: item()}, {2: item(2, prov=prov(confidence="CLASSIC_DERIVED"))}, \
+        {1: [source_row()]}, {"Druid": {"weapons": ["Staff"], "armor": {"Leather": 1}}}
+
+
+def test_a_well_formed_dataset_passes():
+    assert validate.validate(*base(), BUILD) == []
+
+
+def test_empty_dataset_is_refused():
+    assert any("empty dataset" in e for e in validate.validate({}, {}, {}, {}, BUILD))
+
+
+def test_missing_provenance_fails():
+    forever, classic, srcs, prof = base()
+    del forever[1]["prov"]
+    assert any("no provenance envelope" in e for e in
+               validate.validate(forever, classic, srcs, prof, BUILD))
+
+
+def test_classic_item_must_be_labelled_classic_derived():
+    forever, classic, srcs, prof = base()
+    classic[2]["prov"] = prov()
+    assert any("must be CLASSIC_DERIVED" in e for e in
+               validate.validate(forever, classic, srcs, prof, BUILD))
+
+
+def test_item_in_both_sets_fails():
+    forever, classic, srcs, prof = base()
+    classic[1] = item(1, prov=prov(confidence="CLASSIC_DERIVED"))
+    assert any("both the Forever and Classic-derived sets" in e for e in
+               validate.validate(forever, classic, srcs, prof, BUILD))
+
+
+def test_source_for_unknown_item_fails():
+    forever, classic, srcs, prof = base()
+    srcs[999] = [source_row()]
+    assert any("unknown item 999" in e for e in
+               validate.validate(forever, classic, srcs, prof, BUILD))
+
+
+def test_zero_drop_chance_fails():
+    forever, classic, srcs, prof = base()
+    srcs[1] = [source_row(chance=0)]
+    assert any("must stay absent, not zero" in e for e in
+               validate.validate(forever, classic, srcs, prof, BUILD))
+
+
+def test_future_phase_row_is_not_obtainable():
+    forever, classic, srcs, prof = base()
+    srcs[1] = [source_row(prov=prov(phase="raid-1"))]
+    assert any("future-phase row" in e for e in
+               validate.validate(forever, classic, srcs, prof, BUILD))
+
+
+def test_build_mismatch_fails():
+    forever, classic, srcs, prof = base()
+    forever[1]["prov"] = prov(client_build="1.60.1.00000")
+    assert any("client_build does not match" in e for e in
+               validate.validate(forever, classic, srcs, prof, BUILD))
+
+
+def test_non_equippable_item_fails():
+    forever, classic, srcs, prof = base()
+    forever[1]["invType"] = 0
+    assert any("not equippable" in e for e in
+               validate.validate(forever, classic, srcs, prof, BUILD))
+
+
+def test_missing_proficiency_fails():
+    forever, classic, srcs, _ = base()
+    assert any("no proficiency data" in e for e in
+               validate.validate(forever, classic, srcs, {}, BUILD))
+
+
+def test_assert_valid_raises():
+    with pytest.raises(validate.ValidationError):
+        validate.assert_valid({}, {}, {}, {}, BUILD)

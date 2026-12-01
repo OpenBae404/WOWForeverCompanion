@@ -1,0 +1,103 @@
+"""fc-data: fetch | build | verify | report."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+
+from . import emit_lua, normalize, validate
+from .sources import gblaku
+from . import http
+
+
+def _load(offline: bool):
+    db_path, meta = gblaku.fetch_all(offline=offline)
+    build = meta["client_build"]
+    retrieved = http.retrieved("gblaku-wow_forever.db") or meta["generated_utc"][:10]
+
+    forever, classic = normalize.items(gblaku.equippable_items(db_path), build, retrieved)
+    known = set(forever) | set(classic)
+    srcs = normalize.sources(gblaku.item_sources(db_path, known), build, retrieved)
+    prof = gblaku.proficiency(db_path)
+    return forever, classic, srcs, prof, build, meta
+
+
+def cmd_fetch(args) -> int:
+    _, meta = gblaku.fetch_all(offline=False)
+    print(f"cached build {meta['client_build']} generated {meta['generated_utc']}")
+    print(json.dumps(meta["counts"], indent=2))
+    return 0
+
+
+def cmd_verify(args) -> int:
+    forever, classic, srcs, prof, build, _ = _load(args.offline)
+    errors = validate.validate(forever, classic, srcs, prof, build)
+    print(
+        f"build {build}: {len(forever)} Forever items, {len(classic)} Classic-derived, "
+        f"{sum(len(v) for v in srcs.values())} source rows over {len(srcs)} items, "
+        f"{len(prof)} classes"
+    )
+    if errors:
+        for e in errors[:25]:
+            print(f"  FAIL {e}", file=sys.stderr)
+        if len(errors) > 25:
+            print(f"  ... and {len(errors) - 25} more", file=sys.stderr)
+        return 1
+    print("verify: ok")
+    return 0
+
+
+def cmd_build(args) -> int:
+    forever, classic, srcs, prof, build, meta = _load(args.offline)
+    validate.assert_valid(forever, classic, srcs, prof, build)
+    manifest = emit_lua.emit(
+        forever, classic, srcs, prof, normalize.PHASES, build, meta
+    )
+    for name, info in manifest["files"].items():
+        print(f"  {name:20} {info['rows']:>7} rows  {info['bytes'] / 1024:>8.0f} KiB")
+    print(f"build {build} -> {emit_lua.ADDON_DATA}")
+    return 0
+
+
+def cmd_report(args) -> int:
+    forever, classic, srcs, prof, build, meta = _load(args.offline)
+    by_conf: dict[str, int] = {}
+    for rec in list(forever.values()) + list(classic.values()):
+        c = rec["prov"]["confidence"]
+        by_conf[c] = by_conf.get(c, 0) + 1
+    kinds: dict[str, int] = {}
+    chanceless = 0
+    for rows in srcs.values():
+        for rec in rows:
+            kinds[rec["kind"]] = kinds.get(rec["kind"], 0) + 1
+            if rec["chance"] is None:
+                chanceless += 1
+    print(f"client build       {build}")
+    print(f"source counts      {meta['counts']}")
+    print(f"items by confidence {by_conf}")
+    print(f"source rows by kind {kinds}")
+    print(f"source rows with no drop chance (rendered [?]) {chanceless}")
+    print(f"items with no known source at all  "
+          f"{len((set(forever) | set(classic)) - set(srcs))}")
+    return 0
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(prog="fc-data")
+    parser.add_argument("--offline", action="store_true", help="build from the cache only")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    for name, fn, help_ in (
+        ("fetch", cmd_fetch, "populate the HTTP cache"),
+        ("build", cmd_build, "emit the addon's Lua data modules"),
+        ("verify", cmd_verify, "schema, cross-reference and phase checks"),
+        ("report", cmd_report, "data quality report"),
+    ):
+        p = sub.add_parser(name, help=help_)
+        p.set_defaults(func=fn)
+    args = parser.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
