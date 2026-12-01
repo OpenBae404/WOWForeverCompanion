@@ -1,0 +1,21 @@
+python: /Users/openbae/Projects/WOWForeverCompanion/.venv/bin/python
+== blizzard compliance check
+compliance check: ok (24 addon files scanned)
+== addon static check
+addon check: ok (23 Lua files, Interface 16001)
+== lua syntax
+all Lua files parse
+== pipeline tests
+..............................................                           [100%]
+46 passed in 0.07s
+== data validation
+build 1.60.1.71139: 6782 Forever items, 4851 Classic-derived, 39450 source rows over 9224 items, 9 classes
+verify: ok
+== addon engine tests
+== test_restrictions
+== test_util
+== test_role
+== test_gear
+== test_data
+
+136 passed, 0 failed

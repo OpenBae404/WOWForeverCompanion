@@ -48,24 +48,112 @@ end
 
 handlers.debug = debugReport
 
-handlers.role = function(argument)
-    if argument == "" or argument == "clear" then
-        ns.db.settings.pinnedRole = nil
-        say("role pin cleared; it will be inferred from your talents")
-    elseif ns.Gear.Profile(argument) then
-        ns.db.settings.pinnedRole = argument
-        say("role pinned to " .. argument)
-    else
-        local ids = {}
-        for id in pairs(ns.Data.StatWeights or {}) do ids[#ids + 1] = id end
-        table.sort(ids)
-        say("unknown role. Known: " .. table.concat(ids, ", "))
+local function knownRoles()
+    local seen, out = {}, {}
+    for _, profile in pairs(ns.Data.StatWeights or {}) do
+        if not seen[profile.role] then
+            seen[profile.role] = true
+            out[#out + 1] = profile.role
+        end
     end
+    table.sort(out)
+    return out
+end
+
+handlers.role = function(argument)
+    local roles = knownRoles()
+    if argument == "" then
+        local char = ns.Char()
+        local role, reason = ns.Role.Infer(char or {})
+        say(string.format("role: %s (%s)", tostring(role), tostring(reason)))
+        say("set one with /fc role <" .. table.concat(roles, "|") .. ">, or /fc role clear")
+        return
+    end
+    if argument == "clear" then
+        ns.db.settings.pinnedRole = nil
+        ns.db.settings.roleChoice = nil
+        say("role cleared; it will be inferred from your talents")
+        ns.UI.Refresh()
+        return
+    end
+    for _, role in ipairs(roles) do
+        if role == argument then
+            ns.db.settings.pinnedRole = argument
+            ns.db.settings.roleChoice = argument
+            say("role set to " .. argument)
+            ns.UI.Refresh()
+            return
+        end
+    end
+    say("unknown role. Known: " .. table.concat(roles, ", "))
+end
+
+handlers.classic = function(argument)
+    if argument == "on" then
+        ns.db.settings.showClassicDerived = true
+    elseif argument == "off" then
+        ns.db.settings.showClassicDerived = false
+    end
+    say("Classic-derived items in recommendations: "
+        .. (ns.db.settings.showClassicDerived ~= false and "on" or "off")
+        .. " (/fc classic on|off)")
     ns.UI.Refresh()
 end
 
+-- Diagnostics for a bug report. Prints to chat and stores a copy in SavedVariables so it can
+-- be copied out of the .lua file after /reload. Reads nothing beyond what the addon already
+-- scanned.
+handlers.export = function()
+    local char = ns.Char()
+    local manifest = ns.Data and ns.Data.Manifest
+    local role, reason = ns.Role.Infer(char or {})
+    local profileID, status = ns.Gear.ProfileFor(role, char and char.level or 1)
+    local lines = {
+        "ForeverCompanion " .. ns.VERSION,
+        "client " .. tostring(select(2, GetBuildInfo())) .. " interface "
+            .. tostring(select(4, GetBuildInfo())),
+        "project camelot=" .. tostring(ns.IS_FOREVER),
+        "data build " .. tostring(manifest and manifest.clientBuild)
+            .. " phase " .. tostring(manifest and manifest.currentPhase),
+        ns.Restrictions.Describe(),
+        "role " .. tostring(role) .. " (" .. tostring(reason) .. ")",
+        "profile " .. tostring(profileID) .. " (" .. tostring(status and status.reason) .. ")",
+    }
+    if char then
+        lines[#lines + 1] = string.format("char %s level %s class %s guid %s",
+            tostring(char.name), tostring(char.level), tostring(char.class),
+            tostring(char.guid))
+        lines[#lines + 1] = string.format("equipped %d, bag stacks %d, professions %d",
+            ns.Util.Count(char.equipped), ns.Util.Count(char.bags),
+            ns.Util.Count(char.professions))
+        local trees = char.traits and char.traits.trees
+        if trees then
+            for _, tree in ipairs(trees) do
+                lines[#lines + 1] = string.format("tree %s id %s spent %s",
+                    tostring(tree.name), tostring(tree.treeID), tostring(tree.spent))
+            end
+        else
+            lines[#lines + 1] = "traits unavailable: "
+                .. tostring(char._partial and char._partial.traits)
+        end
+        for field in pairs(char._partial or {}) do
+            lines[#lines + 1] = "unread: " .. field
+        end
+    else
+        lines[#lines + 1] = "no character scanned"
+    end
+    if GetAddOnMemoryUsage and UpdateAddOnMemoryUsage then
+        UpdateAddOnMemoryUsage()
+        lines[#lines + 1] = string.format("addon memory %.1f MB",
+            (GetAddOnMemoryUsage(ADDON) or 0) / 1024)
+    end
+    ns.db.diagnostics = { at = time(), lines = lines }
+    for _, line in ipairs(lines) do say(line) end
+    say("a copy is in ForeverCompanionDB.diagnostics after /reload")
+end
+
 handlers.help = function()
-    say("/fc, /fc bis, /fc scan, /fc role <id|clear>, /fc debug")
+    say("/fc, /fc bis, /fc scan, /fc role <role|clear>, /fc classic on|off, /fc export, /fc debug")
 end
 
 SLASH_FOREVERCOMPANION1 = "/fc"

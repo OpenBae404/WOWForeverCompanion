@@ -51,12 +51,15 @@ def test_emit_is_deterministic_and_parses(tmp_path, monkeypatch):
     prof = {"Druid": {"weapons": ["Staff"], "armor": {"Leather": 1}}}
     phases = [{"id": "pre-raid", "name": "Launch", "opens": "2026-11-04"}]
 
-    weights = {"druid-restoration": {"role": "restoration", "label": "Resto", "classID": 11,
-                                     "scope": "dungeon", "method": "rank-factor",
-                                     "factors": {"healing": 1.0}, "notes": ["n"],
-                                     "caveat": "provisional", "prov": dict(PROV)}}
+    profiles = {"druid-restoration-dungeon": {
+        "role": "restoration", "label": "Resto", "classID": 11, "scope": "dungeon",
+        "method": "stat-ordering", "minLevel": 20, "maxLevel": 35,
+        "weights": {"healing": 1.0}, "quoted": "Healing Power.", "unmapped": {},
+        "notes": ["n"], "caveat": "provisional", "prov": dict(PROV)}}
+    gaps = [{"id": "g", "role": "all", "minLevel": 36, "maxLevel": 54, "reason": "nothing"}]
     scales = {20: {"healing": 10.0}}
-    args = (forever, classic, srcs, prof, phases, BUILD, {"counts": {}}, weights, scales)
+    args = (forever, classic, srcs, prof, phases, BUILD, {"counts": {}}, profiles, gaps,
+            scales)
 
     emit_lua.emit(*args)
     first = {

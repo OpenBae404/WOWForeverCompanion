@@ -4,8 +4,9 @@ A character progression advisor for **World of Warcraft: Forever**. It reads you
 character — level, gear, bags, talents, Legacy, professions, gold, reputations — and tells you what
 to equip, what to farm, where to go, what to craft and what to do next.
 
-**Status: Phase 1 complete.** Research and architecture are done; the MVP is in progress. Nothing
-here has been verified inside the game client yet. See `PROJECT_PLAN.md`.
+**Status: 0.1.0-alpha.1 — installable, offline-verified, never run in the game.**
+Download the ZIP from the releases page, then follow [`docs/LIVE_TEST.md`](docs/LIVE_TEST.md).
+Druid only; see `AUDIT_HANDOFF.md` for what works and what does not.
 
 ## What it is, and is not
 
@@ -44,6 +45,8 @@ It never automates gameplay, never reads game memory, and never changes your tal
 | `AUDIT_HANDOFF.md` | **the reviewer's entry point**: status, gaps, assumptions, what was and was not tested |
 | `REVIEW_FINDINGS.md` | the independent-review log and the eight review checkpoints |
 | `CONTRIBUTING.md` | branch, pull-request and checkpoint workflow |
+| `BLIZZARD_COMPLIANCE.md` | the account-safety audit: what was checked, what was changed, what the residual risks are |
+| `docs/LIVE_TEST.md` | install steps and the in-game checklist |
 | `THIRD_PARTY_NOTICES.md` | attribution and licence obligations |
 
 ## Checks

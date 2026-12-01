@@ -1,17 +1,18 @@
-"""Stat priorities -> comparable weights, without inventing any magnitude.
+"""Stat profiles -> emitted scoring profiles. Two methods, and the difference is recorded.
 
-A guide gives an *ordering* ("Healing Power, Spirit, Intellect, mp5, Crit, Stamina"), not
-weights. Turning an ordering into a score needs two numbers per stat:
+published-weights
+    The source gives numeric per-point weights. They are used as given:
+    score = sum(weight[stat] * value[stat]). Nothing of ours enters the arithmetic.
 
-  rank factor   declared in pipeline/data/statpriorities.json, disclosed in the UI, editable
-                by the user. This is the only judgement in the chain.
-  stat scale    the median magnitude of that stat among comparable items in the dataset.
-                Measured, not chosen.
+stat-ordering
+    The source gives only an ordering. A declared rank factor is divided by the stat's
+    measured median magnitude among comparable items, which is what makes "1 hit" and
+    "50 healing power" comparable without inventing an exchange rate. Strictly weaker
+    evidence; the emitted profile says so and the UI repeats it.
 
-score(item) = sum over stats of rankFactor[stat] * value[stat] / scale[stat][band]
-
-Dividing by the observed magnitude is what makes "1 hit" and "50 healing power" comparable
-without anyone guessing an exchange rate. The method and its limits are in THEORYCRAFTING.md.
+Every profile carries the level range its source covers. The engine refuses to score outside
+it (REVIEW_FINDINGS F001). Ranges that nothing covers are emitted as declared gaps, so the UI
+can say "no in-scope profile" instead of quietly using the wrong one.
 """
 
 from __future__ import annotations
@@ -20,9 +21,11 @@ import json
 import statistics
 from pathlib import Path
 
-DATA = Path(__file__).resolve().parent.parent / "data" / "statpriorities.json"
+DATA = Path(__file__).resolve().parent.parent / "data" / "statprofiles.json"
 BAND_SIZE = 10
 MAX_LEVEL = 60
+PUBLISHED = "published-weights"
+ORDERING = "stat-ordering"
 
 
 def load() -> dict:
@@ -34,11 +37,11 @@ def band(level: int) -> int:
 
 
 def scales(items: dict) -> dict:
-    """band -> stat -> median magnitude among items in that band that carry the stat.
+    """band -> stat -> median magnitude among items in that band carrying the stat.
 
-    `armor` is folded in as a stat so armour pieces are comparable with stat pieces.
-    A band with fewer than 5 observations of a stat falls back to the nearest lower band
-    that has one; if none does, the stat is absent and the gear engine must skip it.
+    Only the ordering method needs these. `armor` is folded in as a stat so armour pieces
+    compare with stat pieces. A band with fewer than 5 observations of a stat inherits the
+    nearest band that has one; a stat nothing observes is absent, and the engine skips it.
     """
     buckets: dict[int, dict[str, list[float]]] = {}
     for rec in items.values():
@@ -53,12 +56,12 @@ def scales(items: dict) -> dict:
 
     out: dict[int, dict[str, float]] = {}
     for b in sorted(buckets):
-        out[b] = {}
-        for stat, values in sorted(buckets[b].items()):
-            if len(values) >= 5:
-                out[b][stat] = round(statistics.median(values), 3)
+        out[b] = {
+            stat: round(statistics.median(values), 3)
+            for stat, values in sorted(buckets[b].items())
+            if len(values) >= 5
+        }
 
-    # fill sparse bands downwards, then upwards, so every band can score every known stat
     known = sorted({s for row in out.values() for s in row})
     bands = sorted(out)
     for stat in known:
@@ -77,32 +80,80 @@ def scales(items: dict) -> dict:
     return out
 
 
-def weights(spec: dict) -> dict:
-    """profile id -> {role, label, factors{stat: rankFactor}, provenance fields}."""
+def _map_stats(names: dict, source_keys) -> tuple[dict, list[str]]:
+    """Source wording -> dataset keys. Returns (mapped, unrecognised)."""
+    mapped, unknown = {}, []
+    for key in source_keys:
+        dataset_key = names.get(key.lower())
+        if dataset_key:
+            mapped[key] = dataset_key
+        else:
+            unknown.append(key)
+    return mapped, unknown
+
+
+def profiles(spec: dict) -> dict:
+    """profile id -> emitted record."""
+    names = {k: v for k, v in spec["statNames"].items() if not k.startswith("_")}
     factors = spec["rankFactors"]
     out: dict[str, dict] = {}
+
     for profile in spec["profiles"]:
-        ordering = profile["priority"]
-        out[profile["id"]] = {
+        method = profile["method"]
+        if method == PUBLISHED:
+            mapped, unknown = _map_stats(names, profile["weights"])
+            if unknown:
+                raise ValueError(f"{profile['id']}: unmapped stat names {unknown}")
+            weights = {mapped[k]: v for k, v in profile["weights"].items()}
+        elif method == ORDERING:
+            mapped, unknown = _map_stats(names, profile["priority"])
+            if unknown:
+                raise ValueError(f"{profile['id']}: unmapped stat names {unknown}")
+            weights = {
+                mapped[stat]: factors[min(i, len(factors) - 1)]
+                for i, stat in enumerate(profile["priority"])
+            }
+        else:
+            raise ValueError(f"{profile['id']}: unknown method {method!r}")
+
+        record = {
             "role": profile["role"],
             "label": profile["label"],
             "classID": profile["classID"],
+            "method": method,
+            "minLevel": profile["levels"]["min"],
+            "maxLevel": profile["levels"]["max"],
             "scope": profile["scope"],
-            "method": spec["method"],
-            "factors": {
-                stat: factors[i] if i < len(factors) else factors[-1]
-                for i, stat in enumerate(ordering)
-            },
+            "weights": weights,
+            "quoted": profile["quoted"],
+            "unmapped": profile.get("unmapped") or {},
             "notes": profile["notes"],
             "caveat": profile["source_caveat"],
             "prov": {
                 "source": profile["source"],
-                "source_url": profile["source_url"] or "none",
+                "source_url": profile["source_url"],
                 "retrieved": profile["retrieved"],
                 "client_build": profile["client_build"],
                 "phase": "pre-raid",
                 "confidence": profile["confidence"],
-                "licence": "quoted stat ordering, credited to the source",
+                "licence": "stat weights quoted and credited to the source",
             },
         }
+        if profile.get("bearArmorMultiplier"):
+            record["bearArmorMultiplier"] = profile["bearArmorMultiplier"]
+        out[profile["id"]] = record
     return out
+
+
+def gaps(spec: dict) -> list[dict]:
+    """Level ranges and roles nothing published covers. Emitted so the UI can name them."""
+    return [
+        {
+            "id": gap["id"],
+            "role": gap["role"],
+            "minLevel": gap["levels"]["min"],
+            "maxLevel": gap["levels"]["max"],
+            "reason": gap["reason"],
+        }
+        for gap in spec["gaps"]
+    ]

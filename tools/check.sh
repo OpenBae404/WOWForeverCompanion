@@ -18,6 +18,9 @@ case "$PY" in /*) ;; *) PY="$ROOT/$PY" ;; esac
 [ -x "$PY" ] || { echo "no usable python at $PY"; exit 1; }
 echo "python: $PY"
 
+echo "== blizzard compliance check"
+"$PY" tools/check_compliance.py
+
 echo "== addon static check"
 "$PY" tools/check_addon.py
 

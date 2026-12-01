@@ -10,7 +10,7 @@ local addon = root .. "/addon/ForeverCompanion/"
 local FILES = {
     "Core/Init.lua", "Core/Util.lua", "Core/Restrictions.lua",
     "Data/Provenance.lua", "Data/Manifest.lua", "Data/Phases.lua", "Data/Proficiency.lua",
-    "Data/StatScales.lua", "Data/StatWeights.lua",
+    "Data/StatScales.lua", "Data/StatWeights.lua", "Data/StatGaps.lua",
     "Data/Items.lua", "Data/ItemsClassic.lua", "Data/Sources.lua", "Data/ItemSources.lua",
     "Modules/Role.lua", "Modules/Scanner.lua", "Modules/Gear.lua",
 }
@@ -23,7 +23,7 @@ end
 
 -- The addon normally builds its database on ADDON_LOADED; do it here.
 ForeverCompanionDB = { version = 1, settings = { showClassicDerived = true,
-                                                rankFactorOverrides = {} }, chars = {} }
+                                                weightOverrides = {} }, chars = {} }
 ns.db = ForeverCompanionDB
 
 local passed, failed = 0, 0

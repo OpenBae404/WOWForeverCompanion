@@ -5,34 +5,54 @@ local ADDON, ns = ...
 -- On Forever current health and power are secret even out of combat, and auras, cooldowns and
 -- unit stats go secret during any fight, including an open-world one. A secret value raises a
 -- Lua error on arithmetic, comparison, length, table-key use or a boolean test, and is written
--- to SavedVariables as nil. So: nothing reaches logic or the database without passing here.
+-- to SavedVariables as nil. So nothing reaches logic or the database without passing here.
+--
+-- FAIL CLOSED. If the addon cannot determine whether a value is secret, or whether a
+-- restriction is active, it assumes the restricting answer and does less. Account safety
+-- outranks features: a missing API is a reason to stop, never a reason to proceed.
 
 local R = {}
 ns.Restrictions = R
 
 local RESTRICTION_TYPES = { "Combat", "Encounter", "ChallengeMode", "PvPMatch", "Map", "Chat" }
 
-local function isSecret(value)
-    -- issecretvalue is Forever/retail; guard so the module is testable off the client.
-    if type(issecretvalue) ~= "function" then return false end
-    return issecretvalue(value)
+--- Can secrecy be determined on this client at all?
+function R.CanDetectSecrets()
+    return type(issecretvalue) == "function"
 end
-R.IsSecret = isSecret
+
+--- Can the restriction state be determined on this client at all?
+function R.CanDetectRestrictions()
+    return type(C_RestrictedActions) == "table"
+        and type(C_RestrictedActions.IsAddOnRestrictionActive) == "function"
+        and type(Enum) == "table"
+        and type(Enum.AddOnRestrictionType) == "table"
+end
+
+--- True when the value must be treated as secret.
+-- With no way to ask, every value is treated as secret.
+function R.IsSecret(value)
+    if not R.CanDetectSecrets() then return true end
+    if issecretvalue(value) then return true end
+    if type(issecrettable) == "function" and type(value) == "table" and issecrettable(value) then
+        return true
+    end
+    return false
+end
 
 --- Return the value when it is safe for logic, otherwise nil.
 function R.Safe(value)
     if value == nil then return nil end
-    if isSecret(value) then return nil end
+    if R.IsSecret(value) then return nil end
     return value
 end
 
 --- True when any addon restriction is active right now.
--- Never inferred from InCombatLockdown(): the restriction state is its own thing.
+-- Never inferred from InCombatLockdown(): the restriction state is its own thing. When it
+-- cannot be read, the answer is "restricted".
 function R.AnyActive()
-    if type(C_RestrictedActions) ~= "table"
-        or type(C_RestrictedActions.IsAddOnRestrictionActive) ~= "function"
-        or type(Enum) ~= "table" or type(Enum.AddOnRestrictionType) ~= "table" then
-        return false
+    if not R.CanDetectRestrictions() then
+        return true, "undeterminable"
     end
     for _, name in ipairs(RESTRICTION_TYPES) do
         local kind = Enum.AddOnRestrictionType[name]
@@ -52,9 +72,9 @@ end
 function R.Scrub(t)
     local out = {}
     for key, value in pairs(t) do
-        -- Secret-ness is tested before type: a secret can itself be a table
-        -- (issecrettable), so recursing first would walk straight into one.
-        if not isSecret(key) and not isSecret(value) then
+        -- Secrecy is tested before type: a secret can itself be a table (issecrettable),
+        -- so recursing first would walk straight into one.
+        if not R.IsSecret(key) and not R.IsSecret(value) then
             if type(value) == "table" then
                 out[key] = R.Scrub(value)
             else
@@ -63,4 +83,13 @@ function R.Scrub(t)
         end
     end
     return out
+end
+
+--- One line describing the gate's state, for /fc debug and the diagnostics export.
+function R.Describe()
+    local active, kind = R.AnyActive()
+    return string.format(
+        "secrets detectable=%s, restrictions detectable=%s, active=%s (%s)",
+        tostring(R.CanDetectSecrets()), tostring(R.CanDetectRestrictions()),
+        tostring(active), tostring(kind))
 end

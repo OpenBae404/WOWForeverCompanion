@@ -33,10 +33,11 @@ def cmd_fetch(args) -> int:
 def cmd_verify(args) -> int:
     forever, classic, srcs, prof, build, _ = _load(args.offline)
     spec = statweights.load()
-    weights = statweights.weights(spec)
+    profiles = statweights.profiles(spec)
+    gaps = statweights.gaps(spec)
     scales = statweights.scales({**forever, **classic})
     errors = validate.validate(forever, classic, srcs, prof, build)
-    errors += validate.validate_weights(weights, scales)
+    errors += validate.validate_profiles(profiles, gaps, scales)
     print(
         f"build {build}: {len(forever)} Forever items, {len(classic)} Classic-derived, "
         f"{sum(len(v) for v in srcs.values())} source rows over {len(srcs)} items, "
@@ -56,11 +57,12 @@ def cmd_build(args) -> int:
     forever, classic, srcs, prof, build, meta = _load(args.offline)
     validate.assert_valid(forever, classic, srcs, prof, build)
     spec = statweights.load()
-    weights = statweights.weights(spec)
+    profiles = statweights.profiles(spec)
+    gaps = statweights.gaps(spec)
     scales = statweights.scales({**forever, **classic})
-    validate.assert_weights_valid(weights, scales)
+    validate.assert_profiles_valid(profiles, gaps, scales)
     manifest = emit_lua.emit(
-        forever, classic, srcs, prof, normalize.PHASES, build, meta, weights, scales
+        forever, classic, srcs, prof, normalize.PHASES, build, meta, profiles, gaps, scales
     )
     for name, info in manifest["files"].items():
         print(f"  {name:20} {info['rows']:>7} rows  {info['bytes'] / 1024:>8.0f} KiB")

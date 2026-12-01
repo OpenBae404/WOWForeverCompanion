@@ -9,18 +9,27 @@ ns.Role = R
 
 -- Which weight profile each class tree maps to, by the tree's order in the config.
 -- Druid only for now: the other eight classes land in Phase 5 and report UNAVAILABLE.
-R.TREE_PROFILES = {
+-- Tree name -> role. A role, not a profile: the profile is then chosen by the character's
+-- level from the ranges each source actually covers (Gear.ProfileFor).
+R.TREE_ROLES = {
     [11] = { -- Druid
-        ["Balance"] = "druid-balance",
-        ["Feral Combat"] = "druid-feral-tank",
-        ["Restoration"] = "druid-restoration",
+        ["Balance"] = "balance",
+        ["Feral Combat"] = "feral-tank",
+        ["Restoration"] = "restoration",
     },
 }
 
--- A dominant Feral tree still leaves bear-vs-cat open. These nodes decide it when present.
--- Node ids are UNKNOWN until read from a live client, so the refinement is inert until then
--- and the addon says "Feral" rather than guessing a side.
-R.FERAL_TANK_NODES = {}   -- filled from a verified C_Traits dump; see API_COMPATIBILITY.md
+-- Feral Combat covers bear tanking and cat damage, and the client gives no way to tell which
+-- the player means: the deciding C_Traits node ids are unknown until dumped from a live
+-- client. So a Feral druid is asked, and the answer is remembered. Default is the one the
+-- tree's own ordering supports.
+R.SPLIT_ROLES = {
+    ["feral-tank"] = { "feral-tank", "feral-dps" },
+}
+
+-- Filled from a verified C_Traits dump; see API_COMPATIBILITY.md. Until then bear and cat are
+-- distinguished by the user's choice, never by a guess.
+R.FERAL_TANK_NODES = {}
 R.FERAL_DPS_NODES = {}
 
 local function activeConfigID()
@@ -60,8 +69,8 @@ function R.ReadTrees()
     return out
 end
 
---- Infer the weight-profile id for a character profile.
--- Returns profileID, reason. profileID is nil when nothing can be inferred.
+--- Infer the character's role. Returns role, reason.
+-- role is nil when nothing can be inferred. A user-pinned role always wins.
 function R.Infer(char)
     local pinned = ns.db and ns.db.settings and ns.db.settings.pinnedRole
     if pinned then return pinned, "pinned by you" end
@@ -76,10 +85,26 @@ function R.Infer(char)
     end
     if total == 0 then return nil, "no talent points spent yet" end
 
-    local byClass = R.TREE_PROFILES[char.classID]
-    local profileID = byClass and byClass[best.name]
-    if not profileID then
-        return nil, string.format("no weight profile for the %s tree", tostring(best.name))
+    local byClass = R.TREE_ROLES[char.classID]
+    local role = byClass and byClass[best.name]
+    if not role then
+        return nil, string.format("no stat profile for the %s tree", tostring(best.name))
     end
-    return profileID, string.format("%d of %d points in %s", best.spent, total, best.name)
+
+    local choice = ns.db and ns.db.settings and ns.db.settings.roleChoice
+    if R.SPLIT_ROLES[role] and choice then
+        for _, option in ipairs(R.SPLIT_ROLES[role]) do
+            if option == choice then
+                return choice, string.format("%d of %d points in %s, %s chosen by you",
+                    best.spent, total, best.name, choice)
+            end
+        end
+    end
+
+    return role, string.format("%d of %d points in %s", best.spent, total, best.name)
+end
+
+--- When the inferred role covers two play styles, the options the user can pick between.
+function R.Options(role)
+    return R.SPLIT_ROLES[role]
 end

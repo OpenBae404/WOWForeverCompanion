@@ -2,6 +2,49 @@
 
 All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.1.0-alpha.1] — 2026-12-01
+
+First installable build. Offline-verified only; nothing has run in the game.
+
+### Added
+- **Published stat weights.** Research prompted by review finding F008 found that ForeverDB
+  publishes numeric per-point stat weights per Druid spec at level 60. Four profiles now score
+  with the source's own numbers (`score = Σ weight × value`) instead of our heuristic. Three
+  levelling profiles still derive from a stat *ordering* and say so in the UI.
+- **Feral cat DPS at level 60**, from ForeverDB's simulator, selectable with `/fc role
+  feral-dps`. The Feral tree covers bear and cat and the client cannot tell them apart, so it
+  is a manual choice.
+- **Level-scoped profiles.** Each declares the level range its source covers; the engine
+  refuses outside it. Ranges nothing covers are emitted as declared gaps with written reasons
+  (`Data/StatGaps.lua`) — levels 36-54, cat DPS below 55, and all PvP.
+- `BLIZZARD_COMPLIANCE.md` and `tools/check_compliance.py`, wired into CI.
+- `docs/LIVE_TEST.md`: install steps and an 18-item in-game checklist.
+- `/fc export` diagnostics, `/fc classic on|off`, `/fc role <role|clear>`.
+- `Restrictions.Describe()`, surfaced in the UI footer and both debug commands.
+
+### Fixed
+- **The restriction gate failed open.** `IsSecret` and `AnyActive` both answered
+  "unrestricted" when their API was missing. They now fail closed, and `issecrettable` is
+  checked too. The one genuine account-safety defect found in the compliance audit.
+- **An owned upgrade ranked below the candidate limit was never reported** (F003), and an owned
+  item with unknown source data was filtered out by the acquisition check (F004). Owned items
+  are now scored independently of the global ranking.
+- **Availability treated unknown provenance as obtainable** and compared content phases by
+  equality (F007). Now three-state — `confirmed` / `future` / `unknown` — with unknown never
+  obtainable, and phases compared by index so content unlocked earlier stays unlocked.
+- **A Druid could be recommended a shield**, and ranged weapons were main-hand candidates
+  (F006). The slot map was rewritten, Shield and Idol are now proficiency-gated, off-hand
+  weapons require dual wield, a two-handed main hand blocks the off hand, and a unique-equipped
+  item is never recommended in both halves of a ring or trinket pair.
+- **The Bear Form armour multiplier was 1.8 where the source's wording means 2.8** (F005), and
+  it is now applied only to the ordering method — the published weights price armour themselves.
+- Stat priorities were applied outside the level range their source covers (F001).
+
+### Known limitations
+`AUDIT_HANDOFF.md` §5 and §7. The big ones: never run in game; no stat caps or diminishing
+returns; no set-bonus or whole-set optimisation; no recommendations at levels 36-54; the
+Blizzard policy text could not be retrieved without logging in.
+
 ## [Unreleased]
 
 ### Added — 2026-12-01

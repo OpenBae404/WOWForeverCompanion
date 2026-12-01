@@ -22,6 +22,7 @@ Data\Phases.lua
 Data\Proficiency.lua
 Data\StatScales.lua
 Data\StatWeights.lua
+Data\StatGaps.lua
 Data\Items.lua
 Data\ItemsClassic.lua
 Data\Sources.lua

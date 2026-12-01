@@ -1,0 +1,237 @@
+{
+  "_comment": [
+    "Stat profiles, hand-curated from cited sources. Two kinds, and the difference matters:",
+    "",
+    "  published-weights  The source publishes numeric per-point stat weights. Used directly:",
+    "                     score = sum(weight[stat] * value[stat]). No normalisation, no",
+    "                     judgement of ours in the chain.",
+    "  stat-ordering      The source publishes only an ordering. A declared rank factor is",
+    "                     divided by the stat's measured magnitude in the dataset. Strictly",
+    "                     weaker evidence, and marked as such everywhere it is used.",
+    "",
+    "Every profile declares `levels` {min,max}: the level range its source actually covers.",
+    "The gear engine refuses to apply a profile outside its range; it never extrapolates.",
+    "Never add an entry without source_url, retrieved, client_build, levels and the source's",
+    "own caveat."
+  ],
+  "rankFactors": [1.0, 0.8, 0.65, 0.5, 0.4, 0.3, 0.22],
+  "statNames": {
+    "_comment": "Source wording -> dataset stat key. An unmapped name is listed in `unmapped` on the profile, with why, so the UI can say what is not being scored rather than scoring it as zero silently.",
+    "hit": "hit",
+    "mana per 5 sec": "mp5",
+    "mp5": "mp5",
+    "spell power": "spell_power",
+    "spell damage": "spell_damage",
+    "haste": "haste",
+    "crit": "crit",
+    "critical strike": "crit",
+    "intellect": "intellect",
+    "spirit": "spirit",
+    "stamina": "stamina",
+    "agility": "agility",
+    "strength": "strength",
+    "defense": "defense",
+    "dodge": "dodge",
+    "attack power": "attack_power",
+    "bonus armor": "bonus_armor",
+    "armor": "armor",
+    "healing": "healing",
+    "healing power": "healing"
+  },
+  "profiles": [
+    {
+      "id": "druid-balance-60",
+      "classID": 11,
+      "role": "balance",
+      "label": "Balance (ranged DPS), level 60",
+      "method": "published-weights",
+      "levels": { "min": 55, "max": 60 },
+      "weights": {
+        "hit": 1.2, "mana per 5 sec": 1.2, "spell power": 1.0, "spell damage": 1.0,
+        "haste": 0.9, "crit": 0.8, "intellect": 0.4, "spirit": 0.2, "stamina": 0.1
+      },
+      "unmapped": {
+        "Arcane Damage Done 0.6": "no such stat in the dataset; items carrying it are undervalued",
+        "Nature Damage Done 0.4": "no such stat in the dataset; items carrying it are undervalued"
+      },
+      "quoted": "hit 1.2, mana per 5 sec 1.2, spell power 1, spell damage 1, haste 0.9, crit 0.8, Arcane Damage Done 0.6, Nature Damage Done 0.4, Intellect 0.4, Spirit 0.2, Stamina 0.1.",
+      "scope": "level 60 PvE, as published on the spec's best-in-slot page",
+      "confidence": "COMMUNITY_ESTIMATE",
+      "source": "foreverdb",
+      "source_url": "https://foreverdb.net/bis/druid/balance",
+      "retrieved": "2026-12-01",
+      "client_build": "1.60.1.71139",
+      "notes": [
+        "Published under the heading 'Stat weights (PvE)' on the Balance best-in-slot page.",
+        "ForeverDB's own simulator line on the class page gives a narrower set relative to spell power: hit rating 0.54, crit rating 0.23, Intellect 0.15. The two disagree in magnitude; the best-in-slot page's set is used because it is the one the source scores its own gear with."
+      ],
+      "source_caveat": "ForeverDB labels its gear rankings as provisional, refines them weekly and after each client build. Weights are the source's, not measured by us."
+    },
+    {
+      "id": "druid-feral-tank-60",
+      "classID": 11,
+      "role": "feral-tank",
+      "label": "Feral Combat (bear tank), level 60",
+      "method": "published-weights",
+      "levels": { "min": 55, "max": 60 },
+      "weights": {
+        "defense": 1.2, "stamina": 1.0, "dodge": 1.0, "agility": 0.9, "hit": 0.8,
+        "strength": 0.5, "crit": 0.4, "attack power": 0.3, "bonus armor": 0.15,
+        "armor": 0.15
+      },
+      "unmapped": {
+        "expertise 0.7": "no expertise stat in the dataset or on level 60 Forever items as far as the dataset shows"
+      },
+      "quoted": "defense 1.2, Stamina 1, dodge 1, Agility 0.9, hit 0.8, expertise 0.7, Strength 0.5, crit 0.4, attack power 0.3, Bonus Armor 0.15, armor 0.15.",
+      "scope": "level 60 PvE, as published on the Feral Combat best-in-slot page",
+      "confidence": "COMMUNITY_ESTIMATE",
+      "source": "foreverdb",
+      "source_url": "https://foreverdb.net/bis/druid/feral",
+      "retrieved": "2026-12-01",
+      "client_build": "1.60.1.71139",
+      "notes": [
+        "The ordering is tank-shaped (defense and dodge above agility), and the gear this page picks is tank gear, so this is recorded as the bear-tank profile.",
+        "These weights already price armor at 0.15. The Bear Form armor multiplier must NOT also be applied on top of them, or armor is counted twice. The multiplier applies only to the ordering-based profile, which prices item armor as the tooltip shows it."
+      ],
+      "source_caveat": "ForeverDB labels its gear rankings as provisional, refines them weekly and after each client build. Weights are the source's, not measured by us."
+    },
+    {
+      "id": "druid-restoration-60",
+      "classID": 11,
+      "role": "restoration",
+      "label": "Restoration (healer), level 60",
+      "method": "published-weights",
+      "levels": { "min": 55, "max": 60 },
+      "weights": {
+        "mana per 5 sec": 1.8, "healing": 1.0, "spell power": 1.0, "haste": 0.7,
+        "spirit": 0.5, "intellect": 0.5, "crit": 0.4, "stamina": 0.1
+      },
+      "unmapped": {},
+      "quoted": "mana per 5 sec 1.8, healing 1, spell power 1, haste 0.7, Spirit 0.5, Intellect 0.5, crit 0.4, Stamina 0.1.",
+      "scope": "level 60 PvE, as published on the Restoration best-in-slot page. The source does not split dungeon from raid healing.",
+      "confidence": "COMMUNITY_ESTIMATE",
+      "source": "foreverdb",
+      "source_url": "https://foreverdb.net/bis/druid/restoration",
+      "retrieved": "2026-12-01",
+      "client_build": "1.60.1.71139",
+      "notes": [
+        "mana per 5 sec is weighted above healing power, which matches the class guide's claim that mana is what runs out first.",
+        "This is one set for both dungeon and raid healing: ForeverDB publishes no separate raid set, and we do not invent one."
+      ],
+      "source_caveat": "ForeverDB labels its gear rankings as provisional, refines them weekly and after each client build. Weights are the source's, not measured by us."
+    },
+    {
+      "id": "druid-feral-dps-60",
+      "classID": 11,
+      "role": "feral-dps",
+      "label": "Feral Combat (melee DPS), level 60",
+      "method": "published-weights",
+      "levels": { "min": 55, "max": 60 },
+      "weights": { "attack power": 1.0, "hit": 3.72, "agility": 2.49, "strength": 2.4 },
+      "unmapped": {},
+      "quoted": "At level 60, the simulator values your stats like this (1 attack power = 1): hit rating 3.72, Agility 2.49, Strength 2.4.",
+      "scope": "level 60, ForeverDB's own DPS simulator, attack-power relative. A damage weight set: attack power has no tanking value.",
+      "confidence": "COMMUNITY_ESTIMATE",
+      "source": "foreverdb-simulator",
+      "source_url": "https://foreverdb.net/class/Druid",
+      "retrieved": "2026-12-01",
+      "client_build": "1.60.1.71139",
+      "notes": [
+        "The source does not say whether this is cat or bear damage; it says 'Feral Combat'. Recorded as melee DPS, and the ambiguity is stated in the UI.",
+        "Covers only four stats. Everything else on an item scores zero, so this profile undervalues gear carrying crit, haste or weapon damage. It is weaker evidence than the three best-in-slot weight sets.",
+        "The same page states there is no simulation for the Feral rotation itself, only for its stat values."
+      ],
+      "source_caveat": "ForeverDB's simulator output, refined weekly. Only four stats are given, so the set is incomplete rather than wrong."
+    },
+    {
+      "id": "druid-balance-dungeon",
+      "classID": 11,
+      "role": "balance",
+      "label": "Balance (ranged DPS), levelling",
+      "method": "stat-ordering",
+      "levels": { "min": 20, "max": 35 },
+      "priority": ["hit", "spell power", "crit", "intellect", "spirit"],
+      "unmapped": {},
+      "quoted": "Hit, Spell Power, Critical Strike, Intellect, Spirit.",
+      "scope": "PvE dungeon, levels 20-35. The guide frames itself around the level 20 and 30 builds and says hit is rare on gear at this level.",
+      "confidence": "COMMUNITY_ESTIMATE",
+      "source": "foreverdb",
+      "source_url": "https://foreverdb.net/class/Druid/pve",
+      "retrieved": "2026-12-01",
+      "client_build": "1.60.1.71139",
+      "notes": [
+        "Hit is placed first because a miss wastes a whole Starfire against bosses above your level.",
+        "Starfire's spell power coefficient is 1.0.",
+        "Crit gains value with Nature's Majesty, and with Nature's Grace from level 30."
+      ],
+      "source_caveat": "An ordering, not weights. ForeverDB labels its gear and rotation advice speculation, provisional at launch."
+    },
+    {
+      "id": "druid-feral-tank-dungeon",
+      "classID": 11,
+      "role": "feral-tank",
+      "label": "Feral Combat (bear tank), levelling",
+      "method": "stat-ordering",
+      "levels": { "min": 20, "max": 35 },
+      "priority": ["stamina", "armor", "agility", "defense", "strength", "hit", "dodge"],
+      "unmapped": {},
+      "quoted": "Stamina, Armor, Agility, Defense, Strength, Hit, Dodge.",
+      "scope": "PvE dungeon tanking, levels 20-35, as the guide frames it",
+      "confidence": "COMMUNITY_ESTIMATE",
+      "source": "foreverdb",
+      "source_url": "https://foreverdb.net/class/Druid/pve",
+      "retrieved": "2026-12-01",
+      "client_build": "1.60.1.71139",
+      "bearArmorMultiplier": 2.8,
+      "notes": [
+        "The source says 'Bear Form adds 180% armor from items' and 'raises the armor from your items by 180%'. An increase of 180% is a multiplier of 2.8, not 1.8. The engine applies 2.8 to item armor for this profile only.",
+        "Dire Bear Form arrives at level 40, above this profile's range, and its multiplier is not stated by the source. It is therefore not modelled.",
+        "Defence counts twice: it reduces hits, and Thick Hide adds base armour per point of defence skill above five times your level. Only the first effect is in the ordering."
+      ],
+      "source_caveat": "An ordering, not weights. ForeverDB labels its gear and rotation advice speculation, provisional at launch. The 2.8 multiplier is read from the source's wording and has not been checked against the game."
+    },
+    {
+      "id": "druid-restoration-dungeon",
+      "classID": 11,
+      "role": "restoration",
+      "label": "Restoration (healer), levelling",
+      "method": "stat-ordering",
+      "levels": { "min": 20, "max": 35 },
+      "priority": ["healing", "spirit", "intellect", "mp5", "crit", "stamina"],
+      "unmapped": {},
+      "quoted": "Healing Power, Spirit, Intellect, Mana per 5 sec, Critical Strike, Stamina.",
+      "scope": "PvE dungeon healing, levels 20-35, as the guide frames it",
+      "confidence": "COMMUNITY_ESTIMATE",
+      "source": "foreverdb",
+      "source_url": "https://foreverdb.net/class/Druid/pve",
+      "retrieved": "2026-12-01",
+      "client_build": "1.60.1.71139",
+      "notes": [
+        "Healing Touch rank 4 has a healing coefficient of 0.857.",
+        "Reflection keeps 17% of mana regeneration while casting at level 20, 50% at level 30.",
+        "Note that the level 60 weight set inverts the top two: there mana per 5 sec outweighs healing power."
+      ],
+      "source_caveat": "An ordering, not weights. ForeverDB labels its gear and rotation advice speculation, provisional at launch."
+    }
+  ],
+  "gaps": [
+    {
+      "id": "druid-feral-dps-dungeon",
+      "role": "feral-dps",
+      "levels": { "min": 1, "max": 54 },
+      "reason": "No cat-DPS ordering or weight set below level 55 has been found. The levelling guide gives one Feral ordering and it is tank-shaped. The only cat-specific mechanic the source states is that Agility adds straight to attack power in Cat Form, which is a note, not a weight."
+    },
+    {
+      "id": "druid-any-pvp",
+      "role": "all",
+      "levels": { "min": 1, "max": 60 },
+      "reason": "Every published weight set is headed '(PvE)'. ForeverDB has PvP best-in-slot pages, but no PvP weights were found on them. Not modelled."
+    },
+    {
+      "id": "druid-any-36-54",
+      "role": "all",
+      "levels": { "min": 36, "max": 54 },
+      "reason": "Nothing published covers levels 36-54. The levelling orderings stop at 35 by their own framing and the weight sets are level 60. The engine reports no in-scope profile rather than extrapolating."
+    }
+  ]
+}

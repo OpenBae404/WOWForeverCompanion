@@ -80,32 +80,64 @@ def assert_valid(*args) -> None:
         raise ValidationError(f"{len(errors)} validation error(s):\n  {head}{more}")
 
 
-def validate_weights(weights: dict, scales: dict) -> list[str]:
-    """A weight profile is either fully sourced, or declared UNAVAILABLE with no factors."""
+def validate_profiles(profiles: dict, gaps: list, scales: dict) -> list[str]:
+    """A scoring profile must be fully sourced, level-scoped, and unambiguous for its role."""
     errors: list[str] = []
     if not scales:
         errors.append("no stat scales: an ordering cannot be turned into a score")
-    for pid, rec in weights.items():
-        _check_envelope(f"weights {pid}", rec, errors)
-        conf = rec.get("prov", {}).get("confidence")
-        factors = rec.get("factors") or {}
-        if conf == "UNAVAILABLE":
-            if factors:
-                errors.append(f"weights {pid}: UNAVAILABLE profile must carry no factors")
-            continue
-        if not factors:
-            errors.append(f"weights {pid}: no factors but confidence is {conf}")
-        if rec.get("prov", {}).get("source_url") in (None, "", "none"):
-            errors.append(f"weights {pid}: scored profile without a source URL")
+
+    for pid, rec in profiles.items():
+        where = f"profile {pid}"
+        _check_envelope(where, rec, errors)
+        method = rec.get("method")
+        if method not in ("published-weights", "stat-ordering"):
+            errors.append(f"{where}: unknown method {method!r}")
+        if not rec.get("weights"):
+            errors.append(f"{where}: no weights")
+        if not rec.get("quoted"):
+            errors.append(f"{where}: nothing quoted from the source")
         if not rec.get("caveat"):
-            errors.append(f"weights {pid}: no source caveat recorded")
-        unknown = [s for s in factors if not any(s in row for row in scales.values())]
-        if unknown:
-            errors.append(f"weights {pid}: no measured scale for {unknown}")
+            errors.append(f"{where}: no source caveat recorded")
+        if not str(rec.get("prov", {}).get("source_url", "")).startswith("http"):
+            errors.append(f"{where}: scored profile without a source URL")
+        lo, hi = rec.get("minLevel"), rec.get("maxLevel")
+        if not isinstance(lo, int) or not isinstance(hi, int) or not 1 <= lo <= hi <= 60:
+            errors.append(f"{where}: level range {lo}-{hi} is not a sane 1..60 range")
+        if method == "stat-ordering":
+            # Only the ordering method divides by a measured magnitude, so only it needs one.
+            missing = [s for s in rec["weights"]
+                       if not any(s in row for row in scales.values())]
+            if missing:
+                errors.append(f"{where}: no measured scale for {missing}")
+        for stat, weight in (rec.get("weights") or {}).items():
+            if not isinstance(weight, (int, float)) or weight <= 0:
+                errors.append(f"{where}: weight for {stat} is {weight!r}")
+
+    # Two profiles for one role must not cover the same level, or the engine would have to
+    # guess which the source meant.
+    by_role: dict[str, list] = {}
+    for pid, rec in profiles.items():
+        by_role.setdefault(rec.get("role"), []).append((pid, rec))
+    for role, entries in by_role.items():
+        for i in range(len(entries)):
+            for j in range(i + 1, len(entries)):
+                a_id, a = entries[i]
+                b_id, b = entries[j]
+                if a["minLevel"] <= b["maxLevel"] and b["minLevel"] <= a["maxLevel"]:
+                    errors.append(
+                        f"role {role}: {a_id} and {b_id} both cover levels "
+                        f"{max(a['minLevel'], b['minLevel'])}-"
+                        f"{min(a['maxLevel'], b['maxLevel'])}"
+                    )
+
+    for gap in gaps:
+        for field in ("id", "role", "minLevel", "maxLevel", "reason"):
+            if not gap.get(field):
+                errors.append(f"gap {gap.get('id')!r}: missing {field}")
     return errors
 
 
-def assert_weights_valid(weights: dict, scales: dict) -> None:
-    errors = validate_weights(weights, scales)
+def assert_profiles_valid(profiles: dict, gaps: list, scales: dict) -> None:
+    errors = validate_profiles(profiles, gaps, scales)
     if errors:
-        raise ValidationError("\n  ".join(["weight validation failed:"] + errors))
+        raise ValidationError("\n  ".join(["profile validation failed:"] + errors))

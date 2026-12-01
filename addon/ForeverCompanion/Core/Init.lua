@@ -14,7 +14,8 @@ local defaults = {
     settings = {
         pinnedRole = nil,      -- nil = infer from talents
         showClassicDerived = true,
-        rankFactorOverrides = {},
+        weightOverrides = {},
+        roleChoice = nil,
     },
     chars = {},
 }

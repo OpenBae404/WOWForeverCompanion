@@ -3,17 +3,13 @@ local ADDON, ns = ...
 local L = ns.L
 local UI = ns.UI
 
-local function profileLabel(profileID)
-    local profile = profileID and ns.Gear.Profile(profileID)
-    return profile and profile.label or L.ROLE_UNKNOWN
-end
-
 function UI.DrawDashboard()
     local content, cursor = UI.Canvas()
     local char = ns.Char()
 
     if not char or not char.scanned then
         UI.Line(content, cursor, L.NO_PROFILE, "GameFontNormalLarge")
+        UI.Line(content, cursor, ns.Restrictions.Describe(), "GameFontDisableSmall")
         return
     end
 
@@ -21,9 +17,11 @@ function UI.DrawDashboard()
     UI.Line(content, cursor, string.format("%s  —  %s %s %s", name, char.faction or "?",
         char.race or "?", char.class or "?"), "GameFontNormalLarge")
 
-    local profileID, reason = ns.Role.Infer(char)
+    local role, reason = ns.Role.Infer(char)
+    local profileID, status = ns.Gear.ProfileFor(role, char.level or 1)
+    local profile = profileID and ns.Gear.Profile(profileID)
     UI.Line(content, cursor, string.format("%s: %d    %s: %s (%s)", L.LEVEL, char.level or 0,
-        L.ROLE, profileLabel(profileID), reason or ""))
+        L.ROLE, profile and profile.label or (role or L.ROLE_UNKNOWN), reason or ""))
     UI.Line(content, cursor, string.format("%s: %s", L.GOLD,
         char.gold and ns.Util.Money(char.gold) or L.UNAVAILABLE))
 
@@ -35,8 +33,13 @@ function UI.DrawDashboard()
     UI.Line(content, cursor, string.format("%s: %s", L.PROFESSIONS,
         #professions > 0 and table.concat(professions, ", ") or L.NOT_SCANNED))
 
+    local options = ns.Role.Options(role)
+    if options then
+        UI.Line(content, cursor, "|cffffc060" .. L.ROLE_SPLIT:format(
+            table.concat(options, " / ")) .. "|r", "GameFontNormalSmall")
+    end
+
     if char._partial then
-        UI.Spacer(content, cursor)
         local gaps = {}
         for field in pairs(char._partial) do gaps[#gaps + 1] = field end
         table.sort(gaps)
@@ -48,7 +51,15 @@ function UI.DrawDashboard()
     UI.Line(content, cursor, L.TOP_UPGRADES, "GameFontNormalLarge")
 
     if not profileID then
-        UI.Line(content, cursor, "|cffff8080" .. (reason or L.ROLE_UNKNOWN) .. "|r")
+        UI.Line(content, cursor, "|cffff8080" .. (status.reason or L.ROLE_UNKNOWN) .. "|r")
+        if status.gap then
+            UI.Line(content, cursor, "|cff808080" .. status.gap.reason .. "|r",
+                "GameFontDisableSmall")
+        end
+        if status.nearest then
+            UI.Line(content, cursor, "|cff808080" .. L.NOT_EXTRAPOLATED .. "|r",
+                "GameFontDisableSmall")
+        end
         return
     end
 
@@ -56,28 +67,34 @@ function UI.DrawDashboard()
     if not upgrades then
         UI.Line(content, cursor, "|cffff8080" .. (why or L.NO_SCORE) .. "|r")
     elseif #upgrades == 0 then
-        UI.Line(content, cursor, L.UNAVAILABLE .. " no scored upgrade found for this role")
+        UI.Line(content, cursor, L.NO_UPGRADE_FOUND)
     else
-        for _, entry in ipairs(upgrades) do
-            local item = entry.candidate.item
-            local tag = entry.owned and ("|cff40ff40" .. L.EQUIP_NOW .. "|r ") or ""
-            local classic = entry.candidate.classicDerived
+        for _, item in ipairs(upgrades) do
+            local tag = item.owned and ("|cff40ff40" .. L.EQUIP_NOW .. "|r ") or ""
+            local classic = item.candidate.classicDerived
                 and (" |cffffc060(" .. L.CLASSIC_DERIVED .. ")|r") or ""
-            UI.ItemRow(content, cursor, entry.candidate.itemID, string.format(
-                "%s%s: %s  (+%.2f %s)%s", tag, L["SLOT_" .. entry.slot.key], item.name,
-                entry.gain, L.SCORE, classic), 8)
+            UI.ItemRow(content, cursor, item.candidate.itemID, string.format(
+                "%s%s: %s  (+%.2f %s)%s", tag, L["SLOT_" .. item.slot.key],
+                item.candidate.item.name, item.gain, L.SCORE, classic), 8)
         end
     end
 
     UI.Spacer(content, cursor, 12)
-    local profile = ns.Gear.Profile(profileID)
     local prov = profile and ns.Data.Prov[profile.prov]
     UI.Line(content, cursor, "|cff808080" .. L.SCORE_DISCLAIMER .. "|r", "GameFontDisableSmall")
-    if prov then
-        UI.Line(content, cursor, "|cff808080"
-            .. L.METHOD:format(profile.method, prov.source_url) .. "|r", "GameFontDisableSmall")
+    if profile then
+        UI.Line(content, cursor, "|cff808080" .. L.METHOD:format(
+            profile.method == "published-weights" and L.METHOD_PUBLISHED or L.METHOD_ORDERING,
+            prov and prov.source_url or "?") .. "|r", "GameFontDisableSmall")
+        UI.Line(content, cursor, "|cff808080" .. profile.scope .. "|r", "GameFontDisableSmall")
         UI.Line(content, cursor, "|cff808080" .. (profile.caveat or "") .. "|r",
             "GameFontDisableSmall")
+        for name, why2 in pairs(profile.unmapped or {}) do
+            UI.Line(content, cursor, "|cffffc060" .. L.UNMAPPED:format(name, why2) .. "|r",
+                "GameFontDisableSmall")
+        end
     end
     UI.Line(content, cursor, "|cff808080" .. L.NO_CAPS .. "|r", "GameFontDisableSmall")
+    UI.Line(content, cursor, "|cff808080" .. ns.Restrictions.Describe() .. "|r",
+        "GameFontDisableSmall")
 end

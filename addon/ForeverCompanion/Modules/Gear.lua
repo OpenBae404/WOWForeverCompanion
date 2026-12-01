@@ -1,32 +1,35 @@
 local ADDON, ns = ...
 
 -- The gear engine. It produces a WEIGHTED SCORE and nothing else: Forever gives addons no
--- combat log and no measurable output, so a DPS or HPS number is not available to anyone.
--- score(item) = sum over stats of rankFactor[stat] * value[stat] / observedScale[band][stat]
--- The rank factors are quoted-ordering-derived and disclosed; the scales are measured from the
--- dataset. See THEORYCRAFTING.md.
+-- combat log and no measurable output, so a DPS or HPS number is unavailable to anyone.
+--
+-- Two scoring methods, and the engine keeps them apart because the evidence differs:
+--   published-weights  score = sum(weight * value). The source published the numbers.
+--   stat-ordering      score = sum(rankFactor * value / measuredScale). The source published
+--                      only an ordering; weaker evidence, labelled as such.
+--
+-- A profile declares the level range its source covers and the engine refuses to score outside
+-- it (review finding F001). See THEORYCRAFTING.md.
 
 local G = {}
 ns.Gear = G
 
--- Forever-specific: Bear Form raises the armor from your items by 180%.
--- Source: foreverdb.net/class/Druid/pve, retrieved 2026-12-01, build 1.60.1.71139.
-G.BEAR_ARMOR_MULTIPLIER = 1.8
-G.BEAR_PROFILE = "druid-feral-tank"
+G.BEAR_PROFILE_ROLE = "feral-tank"
 
 function G.Profile(profileID)
     return ns.Data and ns.Data.StatWeights and ns.Data.StatWeights[profileID]
 end
 
-function G.Factors(profileID)
+--- Weights for a profile, with any user override applied.
+function G.Weights(profileID)
     local profile = G.Profile(profileID)
     if not profile then return nil end
-    local overrides = ns.db and ns.db.settings and ns.db.settings.rankFactorOverrides
+    local overrides = ns.db and ns.db.settings and ns.db.settings.weightOverrides
     local byProfile = overrides and overrides[profileID]
-    if not byProfile then return profile.factors end
+    if not byProfile then return profile.weights end
     local merged = {}
-    for stat, factor in pairs(profile.factors) do merged[stat] = factor end
-    for stat, factor in pairs(byProfile) do merged[stat] = factor end
+    for stat, weight in pairs(profile.weights) do merged[stat] = weight end
+    for stat, weight in pairs(byProfile) do merged[stat] = weight end
     return merged
 end
 
@@ -34,6 +37,200 @@ function G.Scales(level)
     local scales = ns.Data and ns.Data.StatScales
     if not scales then return nil end
     return scales[ns.Util.Band(level)]
+end
+
+--- Every profile for a role, and whether each one covers the given level.
+function G.ProfilesForRole(role)
+    local out = {}
+    for pid, profile in pairs(ns.Data.StatWeights or {}) do
+        if profile.role == role then out[#out + 1] = { id = pid, profile = profile } end
+    end
+    table.sort(out, function(a, b) return a.profile.minLevel < b.profile.minLevel end)
+    return out
+end
+
+--- Pick the profile whose source actually covers this level. Never extrapolates.
+-- Returns profileID, status where status is one of:
+--   { ok = true }
+--   { ok = false, reason = <text>, gap = <declared gap record or nil>, nearest = <profileID> }
+function G.ProfileFor(role, level)
+    if not role then return nil, { ok = false, reason = "no role determined" } end
+    local candidates = G.ProfilesForRole(role)
+    if #candidates == 0 then
+        return nil, {
+            ok = false,
+            reason = string.format("no stat profile has been sourced for the %s role", role),
+            gap = G.Gap(role, level),
+        }
+    end
+    for _, entry in ipairs(candidates) do
+        if level >= entry.profile.minLevel and level <= entry.profile.maxLevel then
+            return entry.id, { ok = true }
+        end
+    end
+
+    -- Out of every sourced range: say so, name the gap, and point at the nearest profile
+    -- without using it.
+    local nearest, distance = nil, math.huge
+    for _, entry in ipairs(candidates) do
+        local d = math.min(math.abs(level - entry.profile.minLevel),
+                           math.abs(level - entry.profile.maxLevel))
+        if d < distance then nearest, distance = entry.id, d end
+    end
+    local ranges = {}
+    for _, entry in ipairs(candidates) do
+        ranges[#ranges + 1] = string.format("%d-%d", entry.profile.minLevel,
+            entry.profile.maxLevel)
+    end
+    return nil, {
+        ok = false,
+        reason = string.format(
+            "no sourced stat profile covers level %d for %s (sourced ranges: %s)",
+            level, role, table.concat(ranges, ", ")),
+        gap = G.Gap(role, level),
+        nearest = nearest,
+    }
+end
+
+--- The declared gap record covering this role and level, if one exists.
+function G.Gap(role, level)
+    for _, gap in ipairs(ns.Data.StatGaps or {}) do
+        if (gap.role == role or gap.role == "all")
+            and level >= gap.minLevel and level <= gap.maxLevel then
+            return gap
+        end
+    end
+    return nil
+end
+
+--- Score one item against a profile. Returns score, breakdown, reason.
+function G.Score(item, profileID, level)
+    local profile = G.Profile(profileID)
+    if not profile then return nil, nil, "unknown stat profile" end
+    if not item then return nil, nil, "no item data" end
+    if level < profile.minLevel or level > profile.maxLevel then
+        return nil, nil, string.format(
+            "%s is sourced for levels %d-%d and will not be applied at level %d",
+            profileID, profile.minLevel, profile.maxLevel, level)
+    end
+
+    local weights = G.Weights(profileID)
+    if not weights or next(weights) == nil then
+        return nil, nil, "profile carries no weights"
+    end
+
+    local ordering = profile.method == "stat-ordering"
+    local scales = ordering and G.Scales(level) or nil
+    if ordering and not scales then return nil, nil, "no measured stat scales" end
+
+    local values = {}
+    for stat, value in pairs(item.stats or {}) do values[stat] = value end
+    if item.armor then
+        local armor = item.armor
+        -- The Bear Form item-armor multiplier applies ONLY to the ordering method, which
+        -- prices armor as the tooltip shows it. The published level 60 weights already price
+        -- armor themselves, so applying it there would count armor twice (finding F005).
+        if ordering and profile.bearArmorMultiplier then
+            armor = armor * profile.bearArmorMultiplier
+        end
+        values.armor = armor
+    end
+
+    local total, breakdown = 0, {}
+    for stat, weight in pairs(weights) do
+        local value = values[stat]
+        if value then
+            local part
+            if ordering then
+                local scale = scales[stat]
+                if scale and scale > 0 then part = weight * value / scale end
+            else
+                part = weight * value
+            end
+            if part then
+                total = total + part
+                breakdown[stat] = ns.Util.Round(part, 3)
+            end
+        end
+    end
+    return ns.Util.Round(total, 3), breakdown
+end
+
+local function armorAllowed(prof, item, level)
+    if not ns.Util.GATED_ARMOR_SUBCLASSES[item.subclass] then return true end
+    local from = prof.armor and prof.armor[item.subclass]
+    if from == nil then return false end
+    return level >= from
+end
+
+local function weaponAllowed(prof, subclass)
+    for _, allowed in ipairs(prof.weapons or {}) do
+        if allowed == subclass then return true end
+    end
+    return false
+end
+
+--- Can this character equip the item in this slot at all?
+-- slotID is optional; without it only the class-wide checks run.
+function G.Usable(item, char, slotID)
+    if not item or not char then return false, "no data" end
+    if (item.reqLevel or 0) > (char.level or 1) then return false, "level too high" end
+    if not ns.Util.UsableByClass(item.classMask, char.classID) then
+        return false, "class restricted"
+    end
+
+    local prof = ns.Data.Proficiency and ns.Data.Proficiency[char.class]
+    if prof then
+        if item.itemClass == "Armor" then
+            if not armorAllowed(prof, item, char.level or 1) then
+                return false, "armour or relic type not usable"
+            end
+        elseif item.itemClass == "Weapon" then
+            if not weaponAllowed(prof, item.subclass) then
+                return false, "weapon type not usable"
+            end
+        end
+    end
+
+    if slotID == 17 then
+        -- Off hand: a weapon there needs dual wield; a shield needs shield proficiency,
+        -- which the armour check above already enforces.
+        local isWeapon = item.invType == 13 or item.invType == 22
+        if isWeapon and not ns.Util.DUAL_WIELD_CLASSES[char.classID] then
+            return false, "class cannot dual wield"
+        end
+    end
+    return true
+end
+
+--- Three-state availability. Returns "confirmed", "future" or "unknown", plus a note.
+-- Finding F007: an item with no source, or a source with no provenance, is UNKNOWN. It is
+-- never treated as obtainable.
+function G.Availability(itemID)
+    local sources = ns.Data.ItemSources and ns.Data.ItemSources[itemID]
+    if not sources or #sources == 0 then return "unknown", "no known source" end
+
+    local currentIndex = ns.Util.PhaseIndex(ns.Data.Manifest and ns.Data.Manifest.currentPhase)
+    local sawFuture, sawUnknown = false, false
+    for _, ref in ipairs(sources) do
+        local shared = ns.Data.Sources[ref.s]
+        local prov = shared and ns.Data.Prov[shared.prov]
+        if not prov or not prov.phase then
+            sawUnknown = true
+        else
+            local index = ns.Util.PhaseIndex(prov.phase)
+            if not index or not currentIndex then
+                sawUnknown = true
+            elseif index <= currentIndex then
+                -- Content already unlocked stays unlocked: compare order, not equality.
+                return "confirmed", shared.kind
+            else
+                sawFuture = true
+            end
+        end
+    end
+    if sawFuture and not sawUnknown then return "future", "only from a later content phase" end
+    return "unknown", "source phase not recorded"
 end
 
 function G.Item(itemID)
@@ -46,95 +243,15 @@ function G.Item(itemID)
     return nil
 end
 
---- Score one item. Returns score, breakdown, reason.
--- reason is set and score is nil when the profile cannot score at all.
-function G.Score(item, profileID, level)
-    local factors = G.Factors(profileID)
-    local profile = G.Profile(profileID)
-    if not profile then return nil, nil, "unknown weight profile" end
-    if not factors or next(factors) == nil then
-        return nil, nil, "no stat priority has been sourced for this role"
-    end
-    local scales = G.Scales(level)
-    if not scales then return nil, nil, "no measured stat scales" end
-    if not item then return nil, nil, "no item data" end
-
-    local values = {}
-    for stat, value in pairs(item.stats or {}) do values[stat] = value end
-    if item.armor then
-        local armor = item.armor
-        if profileID == G.BEAR_PROFILE then armor = armor * G.BEAR_ARMOR_MULTIPLIER end
-        values.armor = armor
-    end
-
-    local total, breakdown = 0, {}
-    for stat, factor in pairs(factors) do
-        local value = values[stat]
-        local scale = scales[stat]
-        if value and scale and scale > 0 then
-            local part = factor * value / scale
-            total = total + part
-            breakdown[stat] = ns.Util.Round(part, 3)
-        end
-    end
-    return ns.Util.Round(total, 3), breakdown
+local function includeClassic()
+    if not ns.db then return true end
+    return ns.db.settings.showClassicDerived ~= false
 end
 
-local function armorTypeAllowed(prof, subclass, level)
-    local from = prof.armor and prof.armor[subclass]
-    if from == nil then return false end
-    return level >= (from or 1)
-end
-
-local function weaponAllowed(prof, subclass)
-    for _, allowed in ipairs(prof.weapons or {}) do
-        if allowed == subclass then return true end
-    end
-    return false
-end
-
---- Can this character equip the item at all?
-function G.Usable(item, char)
-    if not item or not char then return false, "no data" end
-    if (item.reqLevel or 0) > (char.level or 1) then return false, "level too high" end
-    if not ns.Util.UsableByClass(item.classMask, char.classID) then
-        return false, "class restricted"
-    end
-    local prof = ns.Data.Proficiency and ns.Data.Proficiency[char.class]
-    if prof then
-        if item.itemClass == "Armor" then
-            -- Cloaks, rings, trinkets, necks and shields are not armour-type gated.
-            local gated = { Cloth = true, Leather = true, Mail = true, Plate = true }
-            if gated[item.subclass]
-                and not armorTypeAllowed(prof, item.subclass, char.level or 1) then
-                return false, "armour type not usable"
-            end
-        elseif item.itemClass == "Weapon" then
-            if not weaponAllowed(prof, item.subclass) then
-                return false, "weapon type not usable"
-            end
-        end
-    end
-    return true
-end
-
-function G.Obtainable(itemID)
-    local sources = ns.Data.ItemSources and ns.Data.ItemSources[itemID]
-    if not sources or #sources == 0 then return false, "no known source" end
-    local current = ns.Data.Manifest and ns.Data.Manifest.currentPhase
-    for _, ref in ipairs(sources) do
-        local shared = ns.Data.Sources[ref.s]
-        local prov = shared and ns.Data.Prov[shared.prov]
-        if not current or not prov or prov.phase == current then return true end
-    end
-    return false, "only from a later content phase"
-end
-
-local function iterateItems(includeClassic)
+local function iterateItems(withClassic)
     local lists = { ns.Data.Items }
-    if includeClassic then lists[#lists + 1] = ns.Data.ItemsClassic end
-    local index, pool = 1, lists[1]
-    local key
+    if withClassic then lists[#lists + 1] = ns.Data.ItemsClassic end
+    local index, pool, key = 1, lists[1], nil
     return function()
         while pool do
             local value
@@ -147,34 +264,43 @@ local function iterateItems(includeClassic)
     end
 end
 
---- Ranked candidates for one equipment slot.
--- opts: { limit = 5, requireObtainable = true, includeClassic = bool }
+local function entry(itemID, item, score, isClassic, char)
+    local availability, note = G.Availability(itemID)
+    local ownedCount = (char.bags and char.bags[itemID]) or 0
+    return {
+        itemID = itemID,
+        item = item,
+        score = score,
+        classicDerived = isClassic,
+        availability = availability,
+        availabilityNote = note,
+        owned = ownedCount > 0,
+        ownedCount = ownedCount,
+    }
+end
+
+--- Ranked candidates for one slot.
+-- opts: { limit, requireObtainable, includeClassic }
 function G.Candidates(slotID, char, profileID, opts)
     opts = opts or {}
     local limit = opts.limit or 5
     local wanted = ns.Util.INV_TYPES_FOR_SLOT[slotID]
     if not wanted then return {}, "unknown slot" end
 
-    local includeClassic = opts.includeClassic
-    if includeClassic == nil then
-        includeClassic = not ns.db or ns.db.settings.showClassicDerived ~= false
-    end
+    local withClassic = opts.includeClassic
+    if withClassic == nil then withClassic = includeClassic() end
 
     local out = {}
-    for itemID, item, isClassic in iterateItems(includeClassic) do
-        if wanted[item.invType] and G.Usable(item, char) then
-            local obtainable = G.Obtainable(itemID)
-            if obtainable or not opts.requireObtainable then
-                local score = G.Score(item, profileID, char.level)
-                if score and score > 0 then
-                    out[#out + 1] = {
-                        itemID = itemID,
-                        item = item,
-                        score = score,
-                        classicDerived = isClassic,
-                        obtainable = obtainable,
-                        owned = (char.bags and char.bags[itemID]) and true or false,
-                    }
+    for itemID, item, isClassic in iterateItems(withClassic) do
+        if wanted[item.invType] and G.Usable(item, char, slotID) then
+            local score = G.Score(item, profileID, char.level)
+            if score and score > 0 then
+                local candidate = entry(itemID, item, score, isClassic, char)
+                -- An item you already own is always a candidate: you can equip it now, so
+                -- its acquisition state is irrelevant (finding F004).
+                if candidate.owned or candidate.availability == "confirmed"
+                    or not opts.requireObtainable then
+                    out[#out + 1] = candidate
                 end
             end
         end
@@ -188,39 +314,76 @@ function G.Candidates(slotID, char, profileID, opts)
     return out
 end
 
---- Per-slot report for a character and role.
--- Separates "equip this, you already own it" from "acquire this", as the brief requires.
+--- Everything the character already owns that fits a slot, ranked, regardless of how it
+--- compares with the global best. Finding F003: a real owned upgrade used to be missed when it
+--- ranked below the candidate limit.
+function G.OwnedForSlot(slotID, char, profileID)
+    local wanted = ns.Util.INV_TYPES_FOR_SLOT[slotID]
+    if not wanted then return {} end
+    local out = {}
+    local seen = {}
+    local function consider(itemID)
+        if not itemID or seen[itemID] then return end
+        seen[itemID] = true
+        local item, isClassic = G.Item(itemID)
+        if not item or not wanted[item.invType] then return end
+        if not G.Usable(item, char, slotID) then return end
+        local score = G.Score(item, profileID, char.level)
+        if not score then return end
+        out[#out + 1] = entry(itemID, item, score, isClassic, char)
+    end
+    for itemID in pairs(char.bags or {}) do consider(itemID) end
+    for itemID in pairs(char.bank or {}) do
+        if type(itemID) == "number" then consider(itemID) end
+    end
+    for _, equippedID in pairs(char.equipped or {}) do consider(equippedID) end
+    table.sort(out, function(a, b) return a.score > b.score end)
+    return out
+end
+
+--- Per-slot report. Separates "equip this, you own it" from "acquire this".
+-- Runs a set-level pass afterwards: a two-hander blocks the off hand, and a paired slot never
+-- recommends the item its partner already took (finding F006).
 function G.Report(char, profileID, opts)
     opts = opts or {}
     local profile = G.Profile(profileID)
-    if not profile then return nil, "unknown weight profile" end
-    if not profile.factors or next(profile.factors) == nil then
-        return nil, profile.caveat or "no stat priority has been sourced for this role"
+    if not profile then return nil, "unknown stat profile" end
+    if char.level < profile.minLevel or char.level > profile.maxLevel then
+        return nil, string.format("%s is sourced for levels %d-%d, not level %d",
+            profileID, profile.minLevel, profile.maxLevel, char.level)
     end
 
-    local rows = {}
+    local rows, bySlot = {}, {}
     for _, slot in ipairs(ns.Util.SLOTS) do
         local equippedID = char.equipped and char.equipped[slot.id]
         local equippedItem = equippedID and G.Item(equippedID)
-        local equippedScore = equippedItem and G.Score(equippedItem, profileID, char.level) or nil
+        local equippedScore = equippedItem and G.Score(equippedItem, profileID, char.level)
+            or nil
+
         local candidates = G.Candidates(slot.id, char, profileID, {
             limit = opts.limit or 3,
             requireObtainable = opts.requireObtainable ~= false,
         })
 
-        local ownedUpgrade, acquire = nil, {}
-        for _, candidate in ipairs(candidates) do
-            if candidate.itemID ~= equippedID
-                and (not equippedScore or candidate.score > equippedScore) then
-                if candidate.owned and not ownedUpgrade then
-                    ownedUpgrade = candidate
-                elseif not candidate.owned then
-                    acquire[#acquire + 1] = candidate
-                end
+        -- Owned items are scored independently of the global ranking.
+        local ownedUpgrade
+        for _, owned in ipairs(G.OwnedForSlot(slot.id, char, profileID)) do
+            if owned.itemID ~= equippedID
+                and (not equippedScore or owned.score > equippedScore) then
+                ownedUpgrade = owned
+                break
             end
         end
 
-        rows[#rows + 1] = {
+        local acquire = {}
+        for _, candidate in ipairs(candidates) do
+            if candidate.itemID ~= equippedID and not candidate.owned
+                and (not equippedScore or candidate.score > equippedScore) then
+                acquire[#acquire + 1] = candidate
+            end
+        end
+
+        local row = {
             slot = slot,
             equippedID = equippedID,
             equippedScore = equippedScore,
@@ -228,8 +391,53 @@ function G.Report(char, profileID, opts)
             acquire = acquire,
             best = candidates[1],
         }
+        rows[#rows + 1] = row
+        bySlot[slot.id] = row
     end
+
+    G.ResolveConflicts(bySlot)
     return rows
+end
+
+--- Set-level pass over a slot-keyed report.
+function G.ResolveConflicts(bySlot)
+    -- A two-handed main hand leaves no off hand.
+    local main = bySlot[16]
+    local off = bySlot[17]
+    if main and off then
+        local pick = main.ownedUpgrade or main.acquire[1]
+            or (main.equippedID and { itemID = main.equippedID, item = G.Item(main.equippedID) })
+        if pick and pick.item and pick.item.invType == ns.Util.TWO_HAND_INV_TYPE then
+            off.blocked = "a two-handed weapon is recommended in the main hand"
+            off.ownedUpgrade = nil
+            off.acquire = {}
+        end
+    end
+
+    -- Paired slots: the same item must not be recommended twice, and a unique-equipped item
+    -- must not appear in both halves of a pair.
+    for slotID, partnerID in pairs(ns.Util.PAIRED_SLOTS) do
+        local row, partner = bySlot[slotID], bySlot[partnerID]
+        if row and partner and slotID < partnerID then
+            local taken = {}
+            local function claim(candidate)
+                if not candidate then return candidate end
+                if taken[candidate.itemID] then return nil end
+                taken[candidate.itemID] = true
+                return candidate
+            end
+            row.ownedUpgrade = claim(row.ownedUpgrade)
+            for _, c in ipairs(row.acquire) do taken[c.itemID] = taken[c.itemID] or true end
+            partner.ownedUpgrade = claim(partner.ownedUpgrade)
+            local filtered = {}
+            for _, candidate in ipairs(partner.acquire) do
+                if not taken[candidate.itemID] or not candidate.item.unique then
+                    filtered[#filtered + 1] = candidate
+                end
+            end
+            partner.acquire = filtered
+        end
+    end
 end
 
 --- The biggest gains first, across every slot.
@@ -251,4 +459,16 @@ function G.TopUpgrades(char, profileID, count)
     table.sort(flat, function(a, b) return a.gain > b.gain end)
     while #flat > (count or 5) do table.remove(flat) end
     return flat
+end
+
+--- How many of a report's recommendations rest on Classic-derived stats (finding F002).
+function G.ClassicDerivedCount(rows)
+    local count = 0
+    for _, row in ipairs(rows or {}) do
+        if row.ownedUpgrade and row.ownedUpgrade.classicDerived then count = count + 1 end
+        for _, candidate in ipairs(row.acquire) do
+            if candidate.classicDerived then count = count + 1 end
+        end
+    end
+    return count
 end

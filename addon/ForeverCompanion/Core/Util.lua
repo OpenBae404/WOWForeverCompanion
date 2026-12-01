@@ -17,24 +17,45 @@ U.SLOTS = {
 }
 
 -- Blizzard inventory-type ids (the dataset's `invType`) that can fill each equipment slot.
+-- Corrected after review finding F006: ranged types were wrongly allowed in the main hand and
+-- shields in the off hand. Gating that depends on the class (dual wield, shields, relic type)
+-- is done in Gear.Usable, not here.
 U.INV_TYPES_FOR_SLOT = {
-    [1] = { [1] = true },
-    [2] = { [2] = true },
-    [3] = { [3] = true },
-    [5] = { [5] = true, [20] = true },
-    [6] = { [6] = true },
-    [7] = { [7] = true },
-    [8] = { [8] = true },
-    [9] = { [9] = true },
-    [10] = { [10] = true },
-    [11] = { [11] = true },
-    [12] = { [11] = true },
-    [13] = { [12] = true },
-    [14] = { [12] = true },
-    [15] = { [16] = true },
-    [16] = { [13] = true, [17] = true, [21] = true, [22] = true, [15] = true, [25] = true, [26] = true },
-    [17] = { [13] = true, [22] = true, [23] = true, [14] = true },
-    [18] = { [15] = true, [25] = true, [26] = true, [28] = true },
+    [1] = { [1] = true },                                  -- head
+    [2] = { [2] = true },                                  -- neck
+    [3] = { [3] = true },                                  -- shoulder
+    [5] = { [5] = true, [20] = true },                     -- chest, robe
+    [6] = { [6] = true },                                  -- waist
+    [7] = { [7] = true },                                  -- legs
+    [8] = { [8] = true },                                  -- feet
+    [9] = { [9] = true },                                  -- wrist
+    [10] = { [10] = true },                                -- hands
+    [11] = { [11] = true },                                -- finger 1
+    [12] = { [11] = true },                                -- finger 2
+    [13] = { [12] = true },                                -- trinket 1
+    [14] = { [12] = true },                                -- trinket 2
+    [15] = { [16] = true },                                -- back
+    [16] = { [13] = true, [17] = true, [21] = true },      -- one-hand, two-hand, main hand
+    [17] = { [13] = true, [14] = true, [22] = true, [23] = true }, -- off hand, shield, holdable
+    [18] = { [15] = true, [25] = true, [26] = true, [28] = true }, -- ranged, thrown, relic
+}
+
+-- Two-handed weapons occupy both weapon slots.
+U.TWO_HAND_INV_TYPE = 17
+
+-- Slots that come in pairs: a recommendation must not put the same item in both.
+U.PAIRED_SLOTS = { [11] = 12, [12] = 11, [13] = 14, [14] = 13 }
+
+-- Classes that can dual wield. Not in any dataset we have, so it is written here with its
+-- source: vanilla rules, where Warrior, Rogue and Hunter learn it and no other class does.
+U.DUAL_WIELD_CLASSES = { [1] = true, [3] = true, [4] = true }
+
+-- Armour subclasses that a class must have explicit proficiency for. Anything in this set and
+-- absent from the class's armour list is refused. Shield and Idol were previously ungated,
+-- which let a Druid be offered a shield (review finding F006).
+U.GATED_ARMOR_SUBCLASSES = {
+    Cloth = true, Leather = true, Mail = true, Plate = true, Shield = true, Idol = true,
+    Libram = true, Totem = true, Sigil = true,
 }
 
 U.BAND_SIZE = 10
@@ -75,4 +96,14 @@ function U.Count(t)
     local n = 0
     for _ in pairs(t or {}) do n = n + 1 end
     return n
+end
+
+--- Index of a content phase in the shipped phase order, or nil when unknown.
+-- Compared by order, never by equality: content unlocked in an earlier phase stays unlocked.
+function U.PhaseIndex(phaseID)
+    if not phaseID then return nil end
+    for index, phase in ipairs(ns.Data and ns.Data.Phases or {}) do
+        if phase.id == phaseID then return index end
+    end
+    return nil
 end

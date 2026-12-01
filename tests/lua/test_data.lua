@@ -49,28 +49,57 @@ for _, refs in pairs(D.ItemSources) do
 end
 T.eq(zeroChance, 0, "no zero drop chances and every source reference resolves")
 
--- Weight profiles ---------------------------------------------------------------------------
-local sourced, unavailable = 0, 0
+-- Scoring profiles ---------------------------------------------------------------------------
+local published, ordering = 0, 0
 for id, profile in pairs(D.StatWeights) do
     local prov = D.Prov[profile.prov]
     T.ok(prov ~= nil, "profile " .. id .. " has provenance")
-    if prov.confidence == "UNAVAILABLE" then
-        unavailable = unavailable + 1
-        T.nilish(next(profile.factors), "profile " .. id .. " carries no invented factors")
+    T.ok(prov.source_url:find("http") == 1, "profile " .. id .. " cites a URL")
+    T.ok(profile.caveat ~= nil, "profile " .. id .. " records the source's caveat")
+    T.ok(profile.quoted ~= nil, "profile " .. id .. " quotes its source verbatim")
+    T.ok(profile.minLevel >= 1 and profile.maxLevel <= 60
+        and profile.minLevel <= profile.maxLevel,
+        "profile " .. id .. " declares a sane level range")
+    T.ok(next(profile.weights) ~= nil, "profile " .. id .. " carries weights")
+    if profile.method == "published-weights" then
+        published = published + 1
+    elseif profile.method == "stat-ordering" then
+        ordering = ordering + 1
     else
-        sourced = sourced + 1
-        T.ok(prov.source_url:find("http") == 1, "profile " .. id .. " cites a URL")
-        T.ok(profile.caveat ~= nil, "profile " .. id .. " records the source's caveat")
+        T.ok(false, "profile " .. id .. " has a known method")
     end
 end
-T.eq(sourced, 3, "three Druid profiles are sourced")
-T.eq(unavailable, 2, "two are declared unavailable rather than guessed")
+T.eq(published, 4, "four profiles use published numeric weights")
+T.eq(ordering, 3, "three fall back to a stat ordering")
 
--- Scales are measured, so every sourced factor must have one in the player's band.
-local missing = 0
-for id, profile in pairs(D.StatWeights) do
-    for stat in pairs(profile.factors) do
-        if not D.StatScales[20] or not D.StatScales[20][stat] then missing = missing + 1 end
+-- No two profiles for one role may cover the same level, or the engine would have to guess.
+local overlap = 0
+for idA, a in pairs(D.StatWeights) do
+    for idB, b in pairs(D.StatWeights) do
+        if idA < idB and a.role == b.role
+            and a.minLevel <= b.maxLevel and b.minLevel <= a.maxLevel then
+            overlap = overlap + 1
+        end
     end
 end
-T.eq(missing, 0, "every sourced stat has a measured scale in the level 20-29 band")
+T.eq(overlap, 0, "no role has two profiles covering the same level")
+
+-- Gaps are declared, with a stated reason.
+T.ok(#D.StatGaps > 0, "level and role gaps are declared rather than left silent")
+for _, gap in ipairs(D.StatGaps) do
+    T.ok(gap.reason ~= nil and #gap.reason > 20, "gap " .. gap.id .. " states why")
+end
+
+-- Every ordering-method stat must have a measured scale in the band its profile covers.
+local missing = 0
+for _, profile in pairs(D.StatWeights) do
+    if profile.method == "stat-ordering" then
+        local band = ns.Util.Band(profile.minLevel)
+        for stat in pairs(profile.weights) do
+            if not D.StatScales[band] or not D.StatScales[band][stat] then
+                missing = missing + 1
+            end
+        end
+    end
+end
+T.eq(missing, 0, "every ordering stat has a measured scale in its own level band")
