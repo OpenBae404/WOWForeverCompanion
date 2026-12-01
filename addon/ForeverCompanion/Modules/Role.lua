@@ -80,10 +80,9 @@ function R.Infer(char)
     local configID = ns.Talents and char and char.traits and char.traits.configID
     if ns.Talents and char and char.classID then
         -- Prefer the snapshot taken while reading was safe; never force a live read from the UI.
+        -- Cached only. Role inference is called from the UI, and the UI must never trigger a
+        -- live C_Traits read (review finding F024). The snapshot is taken by the scanner.
         local describe = ns.Talents.Cached(char.classID, configID)
-        if not describe and configID and ns.Talents.CanReadLive() then
-            describe = ns.Talents.Snapshot(char.classID, configID)
-        end
         if describe then
             local choice = ns.db and ns.db.settings and ns.db.settings.roleChoice
             -- Feral covers cat and bear. When the deciding talents do not settle it,

@@ -1,87 +1,92 @@
 local ADDON, ns = ...
 
--- Character and gear: the player's own model with the equipment slots laid out around it,
--- current item against the engine's recommendation per slot.
+-- Character & Gear: two columns.
+--   Left  — the player's model, the equipment ring, gear score, ownership progress.
+--   Right — what to do next, grouped by where it is, then the compact gear list.
 --
 -- The 3D model widget type cannot be verified from an API dump, because widget types are
--- strings passed to CreateFrame rather than globals. So it is feature-detected at runtime and
--- falls back to a plain slot grid, which is what the brief asks for.
+-- strings passed to CreateFrame rather than globals, so it is feature-detected and falls back
+-- to the slot grid alone.
 
 local UI, T, W, L = ns.UI, ns.Theme, ns.Widgets, ns.L
 
--- Slot layout around the model: left column, right column, and a bottom row for weapons.
-local LEFT = { 1, 2, 3, 15, 5, 9 }
-local RIGHT = { 10, 6, 7, 8, 11, 12 }
-local BOTTOM = { 13, 14, 16, 17, 18 }
+local LEFT_SLOTS = { 1, 2, 3, 15, 5, 9 }
+local RIGHT_SLOTS = { 10, 6, 7, 8, 11, 12 }
+local BOTTOM_SLOTS = { 13, 14, 16, 17, 18 }
 
-local model, grid, slotButtons
-
-local function tryCreateModel(parent)
-    -- PlayerModel is the standard widget type; DressUpModel is the richer one. Either is a
-    -- read-only display of the player's own appearance.
-    for _, widgetType in ipairs({ "DressUpModel", "PlayerModel" }) do
-        local ok, frame = pcall(CreateFrame, widgetType, nil, parent)
-        if ok and frame and frame.SetUnit then
-            local applied = pcall(frame.SetUnit, frame, "player")
-            if applied then return frame, widgetType end
-            frame:Hide()
-        end
+local function slotByID(slotID)
+    for _, slot in ipairs(ns.Util.SLOTS) do
+        if slot.id == slotID then return slot end
     end
-    return nil
 end
 
-local function buildModelArea(parent)
-    local area = CreateFrame("Frame", nil, parent)
-    area:SetSize(200, 300)
-    T.Backdrop(area, "panelAlt", "border")
+local function tryModel(parent)
+    for _, widgetType in ipairs({ "DressUpModel", "PlayerModel" }) do
+        local ok, frame = pcall(CreateFrame, widgetType, nil, parent)
+        if ok and frame and frame.SetUnit and pcall(frame.SetUnit, frame, "player") then
+            return frame
+        end
+        if ok and frame then frame:Hide() end
+    end
+end
 
-    local created, widgetType = tryCreateModel(area)
-    if created then
-        created:SetAllPoints()
-        pcall(created.SetPortraitZoom, created, 0.4)
-        pcall(created.SetRotation, created, 0.4)
-        created.rotation = 0.4
-        created:EnableMouse(true)
-        created:EnableMouseWheel(true)
-        created:SetScript("OnMouseDown", function(self) self.dragging = true end)
-        created:SetScript("OnMouseUp", function(self) self.dragging = false end)
-        created:SetScript("OnUpdate", function(self)
+local function buildModel(parent)
+    local area = CreateFrame("Frame", nil, parent)
+    area:SetSize(176, 260)
+    T.Backdrop(area, "panelAlt", "border")
+    local model = tryModel(area)
+    if model then
+        model:SetAllPoints()
+        pcall(model.SetPortraitZoom, model, 0.35)
+        model.rotation, model.zoom = 0.4, 0.35
+        pcall(model.SetRotation, model, model.rotation)
+        model:EnableMouse(true)
+        model:EnableMouseWheel(true)
+        model:SetScript("OnMouseDown", function(self) self.dragging = true end)
+        model:SetScript("OnMouseUp", function(self) self.dragging, self.lastX = false, nil end)
+        model:SetScript("OnUpdate", function(self)
             if not self.dragging then return end
             local x = GetCursorPosition()
             if self.lastX then
-                self.rotation = (self.rotation or 0) + (x - self.lastX) * 0.02
+                self.rotation = self.rotation + (x - self.lastX) * 0.02
                 pcall(self.SetRotation, self, self.rotation)
             end
             self.lastX = x
         end)
-        created:SetScript("OnMouseWheel", function(self, delta)
-            self.zoom = math.max(0, math.min(1, (self.zoom or 0.4) + delta * 0.08))
+        model:SetScript("OnMouseWheel", function(self, delta)
+            self.zoom = math.max(0, math.min(1, self.zoom + delta * 0.08))
             pcall(self.SetPortraitZoom, self, self.zoom)
         end)
-        area.model = created
-        area.kind = widgetType
+        area.model = model
     else
         local note = W.FontString(area, T.FONT_DISABLED, "textDim")
-        note:SetPoint("TOPLEFT", 8, -8)
-        note:SetPoint("BOTTOMRIGHT", -8, 8)
+        note:SetPoint("TOPLEFT", 6, -6)
+        note:SetPoint("BOTTOMRIGHT", -6, 6)
         note:SetJustifyH("LEFT")
         note:SetText(L.MODEL_UNAVAILABLE)
-        area.kind = "fallback"
     end
     return area
 end
 
-local function describeSlot(slot, row, char)
-    local lines = {}
-    local equipped = row and row.equippedID and ns.Gear.Item(row.equippedID)
-    lines[#lines + 1] = L["SLOT_" .. slot.key]
-    if equipped then
-        lines[#lines + 1] = L.CURRENT .. ": " .. equipped.name
-            .. (row.equippedScore and string.format(" (%s %.2f)", L.SCORE, row.equippedScore) or "")
-    else
-        lines[#lines + 1] = L.CURRENT .. ": " .. L.SLOT_EMPTY
-    end
+--- One slot button, showing either what is worn or what is targeted.
+local function fillSlot(button, slot, row, showTarget, char)
+    local equippedID = row and row.equippedID
     local pick = row and (row.ownedUpgrade or row.acquire[1])
+    local shownID = (showTarget and pick and pick.itemID) or equippedID
+    local item = shownID and ns.Gear.Item(shownID) or nil
+
+    local badge, colour
+    if pick then
+        badge = pick.owned and "o" or "+"
+        colour = pick.owned and "good" or "warn"
+    end
+    button:SetItem(shownID, item, badge, colour)
+
+    local lines = { L["SLOT_" .. slot.key] }
+    local equipped = equippedID and ns.Gear.Item(equippedID)
+    lines[#lines + 1] = L.CURRENT .. ": " .. (equipped and equipped.name or L.SLOT_EMPTY)
+        .. (row and row.equippedScore and string.format(" (%s %.2f)", L.SCORE,
+            row.equippedScore) or "")
     if pick then
         lines[#lines + 1] = L.RECOMMENDED .. ": " .. pick.item.name
             .. string.format(" (%s %.2f)", L.SCORE, pick.score)
@@ -89,77 +94,8 @@ local function describeSlot(slot, row, char)
             .. (pick.availabilityNote or "")
     end
     if row and row.blocked then lines[#lines + 1] = row.blocked end
-    return table.concat(lines, "\n")
-end
-
-local function layout(parent, content, rows, char)
-    local bySlot = {}
-    for _, row in ipairs(rows or {}) do bySlot[row.slot.id] = row end
-
-    local area = buildModelArea(parent)
-    area:SetPoint("TOP", 0, -4)
-
-    slotButtons = {}
-    local function place(slotIDs, anchorPoint, relativePoint, xOff)
-        local previous
-        for _, slotID in ipairs(slotIDs) do
-            local slot
-            for _, candidate in ipairs(ns.Util.SLOTS) do
-                if candidate.id == slotID then slot = candidate end
-            end
-            if slot then
-                local button = W.SlotButton(parent, 40)
-                if previous then
-                    button:SetPoint("TOP", previous, "BOTTOM", 0, -4)
-                else
-                    button:SetPoint(anchorPoint, area, relativePoint, xOff, 0)
-                end
-                local row = bySlot[slotID]
-                local equippedID = row and row.equippedID
-                local item = equippedID and ns.Gear.Item(equippedID)
-                local pick = row and (row.ownedUpgrade or row.acquire[1])
-                local badge, badgeColor
-                if pick and pick.owned then
-                    badge, badgeColor = "o", "good"      -- owned upgrade waiting in the bags
-                elseif pick then
-                    badge, badgeColor = "+", "warn"      -- an upgrade exists, not owned yet
-                end
-                button:SetItem(equippedID, item, badge, badgeColor)
-                button.emptyText = describeSlot(slot, row, char)
-                button.detail = describeSlot(slot, row, char)
-                slotButtons[slotID] = button
-                previous = button
-            end
-        end
-    end
-
-    place(LEFT, "TOPRIGHT", "TOPLEFT", -6)
-    place(RIGHT, "TOPLEFT", "TOPRIGHT", 6)
-
-    local previous
-    for _, slotID in ipairs(BOTTOM) do
-        local slot
-        for _, candidate in ipairs(ns.Util.SLOTS) do
-            if candidate.id == slotID then slot = candidate end
-        end
-        if slot then
-            local button = W.SlotButton(parent, 40)
-            if previous then
-                button:SetPoint("LEFT", previous, "RIGHT", 4, 0)
-            else
-                button:SetPoint("TOP", area, "BOTTOM", -90, -8)
-            end
-            local row = bySlot[slotID]
-            local equippedID = row and row.equippedID
-            button:SetItem(equippedID, equippedID and ns.Gear.Item(equippedID))
-            button.emptyText = describeSlot(slot, row, char)
-            button.detail = button.emptyText
-            slotButtons[slotID] = button
-            previous = button
-        end
-    end
-
-    return area
+    button.emptyText = table.concat(lines, "\n")
+    button.tooltipExtra = button.emptyText
 end
 
 UI.drawers.character = function(content)
@@ -170,56 +106,185 @@ UI.drawers.character = function(content)
     end
 
     local profileID, role, status = UI.CurrentProfile()
-    W.Text(content, T.Wrap("gold", L.NAV_CHARACTER), T.FONT_HEADER)
+    local rows = profileID and ns.Gear.Report(char, profileID, { limit = 3 }) or nil
+    local bySlot = {}
+    for _, row in ipairs(rows or {}) do bySlot[row.slot.id] = row end
 
-    if not profileID then
-        W.Text(content, (status and status.reason) or L.ROLE_UNKNOWN, T.FONT, 0, "bad")
-        if status and status.gap then
-            W.Text(content, status.gap.reason, T.FONT_SMALL, 0, "textDim")
+    local showTarget = ns.db.settings.showTarget == true
+    local width = content:GetWidth() or 760
+    local leftWidth = 300
+
+    local board = CreateFrame("Frame", nil, content)
+    board:SetPoint("TOPLEFT", 0, -(content._y or 0))
+    board:SetSize(width, 430)
+    content._pool = content._pool or {}
+    content._pool[#content._pool + 1] = board
+
+    -- LEFT COLUMN ----------------------------------------------------------------------
+    local left = CreateFrame("Frame", nil, board)
+    left:SetPoint("TOPLEFT")
+    left:SetSize(leftWidth, 430)
+
+    local toggle = W.Button(left, showTarget and L.SHOW_CURRENT or L.SHOW_TARGET, function()
+        ns.db.settings.showTarget = not showTarget
+        UI.Refresh()
+    end, 150)
+    toggle:SetPoint("TOPLEFT", 60, 0)
+
+    local area = buildModel(left)
+    area:SetPoint("TOP", 0, -26)
+
+    local function place(list, anchor, relative, xOff)
+        local previous
+        for _, slotID in ipairs(list) do
+            local slot = slotByID(slotID)
+            if slot then
+                local button = W.SlotButton(left, 36)
+                if previous then button:SetPoint("TOP", previous, "BOTTOM", 0, -3)
+                else button:SetPoint(anchor, area, relative, xOff, 0) end
+                fillSlot(button, slot, bySlot[slotID], showTarget, char)
+                previous = button
+            end
         end
-        W.Text(content, L.NOT_EXTRAPOLATED, T.FONT_DISABLED, 0, "textDim")
+    end
+    place(LEFT_SLOTS, "TOPRIGHT", "TOPLEFT", -4)
+    place(RIGHT_SLOTS, "TOPLEFT", "TOPRIGHT", 4)
+
+    local previous
+    for _, slotID in ipairs(BOTTOM_SLOTS) do
+        local slot = slotByID(slotID)
+        if slot then
+            local button = W.SlotButton(left, 36)
+            if previous then button:SetPoint("LEFT", previous, "RIGHT", 3, 0)
+            else button:SetPoint("TOP", area, "BOTTOM", -78, -6) end
+            fillSlot(button, slot, bySlot[slotID], showTarget, char)
+            previous = button
+        end
     end
 
-    local rows = profileID and ns.Gear.Report(char, profileID, { limit = 3 }) or nil
+    -- Gear score and ownership progress.
+    local currentScore, targetScore, owned, total = 0, 0, 0, 0
+    for _, row in ipairs(rows or {}) do
+        total = total + 1
+        currentScore = currentScore + (row.equippedScore or 0)
+        local pick = row.ownedUpgrade or row.acquire[1]
+        targetScore = targetScore + (pick and pick.score or row.equippedScore or 0)
+        if not pick then owned = owned + 1 end
+    end
 
-    -- The model and the slot ring live in their own fixed-height holder so the scroller can
-    -- place text beneath them.
-    local holder = CreateFrame("Frame", nil, content)
-    holder:SetPoint("TOPLEFT", 0, -(content._y or 0))
-    holder:SetSize(content:GetWidth(), 400)
-    content._pool = content._pool or {}
-    content._pool[#content._pool + 1] = holder
-    layout(holder, content, rows, char)
-    W.Advance(content, 410)
+    local scoreText = W.FontString(left, T.FONT_HEADER)
+    scoreText:SetPoint("TOP", area, "BOTTOM", 0, -56)
+    scoreText:SetTextColor(unpack(T.COLOR.gold))
+    scoreText:SetText(string.format("%.1f", currentScore))
+    local scoreSub = W.FontString(left, T.FONT_DISABLED, "textDim")
+    scoreSub:SetPoint("TOP", scoreText, "BOTTOM", 0, -2)
+    scoreSub:SetText(rows and string.format(L.SCORE_VS_TARGET, targetScore,
+        targetScore - currentScore) or "")
 
-    W.Text(content, L.SLOT_LEGEND, T.FONT_DISABLED, 0, "textDim")
-    W.Advance(content, 6)
+    -- Segmented ownership bar: one segment per slot.
+    local barHolder = CreateFrame("Frame", nil, left)
+    barHolder:SetPoint("TOP", scoreSub, "BOTTOM", 0, -6)
+    barHolder:SetSize(leftWidth - 30, 12)
+    if total > 0 then
+        local segment = (barHolder:GetWidth() - (total - 1) * 2) / total
+        for index, row in ipairs(rows or {}) do
+            local cell = barHolder:CreateTexture(nil, "ARTWORK")
+            cell:SetSize(segment, 12)
+            cell:SetPoint("LEFT", (index - 1) * (segment + 2), 0)
+            local pick = row.ownedUpgrade or row.acquire[1]
+            local c = (not pick) and T.COLOR.good
+                or (pick.owned and T.COLOR.warn or T.COLOR.row)
+            cell:SetColorTexture(c[1], c[2], c[3], 0.95)
+        end
+    end
+    local barLabel = W.FontString(left, T.FONT_DISABLED, "textDim")
+    barLabel:SetPoint("TOP", barHolder, "BOTTOM", 0, -3)
+    barLabel:SetText(string.format(L.SLOTS_AT_BEST_SHORT, owned, total))
 
-    if not rows then return end
+    -- RIGHT COLUMN ---------------------------------------------------------------------
+    local right = CreateFrame("Frame", nil, board)
+    right:SetPoint("TOPLEFT", left, "TOPRIGHT", 12, 0)
+    right:SetPoint("BOTTOMRIGHT")
+    right._y = 0
 
-    W.Text(content, T.Wrap("gold", L.COMPARISON), T.FONT)
+    if not profileID then
+        W.Text(right, (status and status.reason) or L.ROLE_UNKNOWN, T.FONT, 0, "bad")
+        if status and status.gap then
+            W.Text(right, status.gap.reason, T.FONT_SMALL, 0, "textDim")
+        end
+        W.Advance(content, 440)
+        return
+    end
+
+    W.Text(right, T.Wrap("gold", L.NEXT_ACTIONS), T.FONT)
+
+    -- Group obtainable upgrades by where they come from, best first.
+    local byPlace, order = {}, {}
+    for _, row in ipairs(rows) do
+        local candidate = row.acquire[1]
+        if candidate then
+            for _, ref in ipairs(ns.Data.ItemSources[candidate.itemID] or {}) do
+                local shared = ns.Data.Sources[ref.s]
+                local prov = shared and ns.Data.Prov[shared.prov]
+                if shared and prov and prov.phase == ns.Data.Manifest.currentPhase then
+                    local place = shared.zone or shared.name or L.UNAVAILABLE
+                    if not byPlace[place] then
+                        byPlace[place] = { place = place, entries = {}, gain = 0 }
+                        order[#order + 1] = byPlace[place]
+                    end
+                    local group = byPlace[place]
+                    group.entries[#group.entries + 1] = { row = row, candidate = candidate }
+                    group.gain = group.gain + (candidate.score - (row.equippedScore or 0))
+                    break
+                end
+            end
+        end
+    end
+    table.sort(order, function(a, b)
+        if #a.entries ~= #b.entries then return #a.entries > #b.entries end
+        return a.gain > b.gain
+    end)
+
+    if #order == 0 then
+        W.Text(right, L.NO_ACTIONS, T.FONT_SMALL, 0, "textDim")
+    else
+        for index, group in ipairs(order) do
+            if index > 4 then break end
+            W.Text(right, string.format("%s  %s", T.Wrap("gold", group.place),
+                T.Wrap("textDim", string.format(L.UPGRADES_HERE, #group.entries))),
+                T.FONT_SMALL)
+            for _, entry in ipairs(group.entries) do
+                W.ItemRow(right, entry.candidate.itemID, entry.candidate.item, {
+                    value = string.format("%+.2f",
+                        entry.candidate.score - (entry.row.equippedScore or 0)),
+                    meta = L["SLOT_" .. entry.row.slot.key],
+                    detail = { entry.candidate.availabilityNote },
+                }, 8)
+            end
+        end
+    end
+
+    W.Advance(right, 6)
+    W.Text(right, T.Wrap("gold", L.COMPARISON), T.FONT)
+    local shown = 0
     for _, row in ipairs(rows) do
         local pick = row.ownedUpgrade or row.acquire[1]
-        if pick then
+        if pick and shown < 8 then
+            shown = shown + 1
             local equipped = row.equippedID and ns.Gear.Item(row.equippedID)
-            local marks = {}
-            marks[#marks + 1] = pick.classicDerived
-                and T.Wrap("warn", L.CLASSIC_DERIVED) or T.Wrap("textDim", L.FOREVER_CLIENT_STATS)
-            marks[#marks + 1] = pick.availability == "confirmed"
-                and T.Wrap("good", L.AVAIL_CONFIRMED)
-                or T.Wrap("warn", pick.availability == "future" and L.AVAIL_FUTURE
-            or pick.availability == "unverified" and L.AVAIL_UNVERIFIED or L.AVAIL_UNKNOWN)
-            W.ItemRow(content, pick.itemID, pick.item, {
+            W.ItemRow(right, pick.itemID, pick.item, {
                 value = string.format("%+.2f", pick.score - (row.equippedScore or 0)),
                 meta = string.format("%s · %s", L["SLOT_" .. row.slot.key],
                     equipped and equipped.name or L.SLOT_EMPTY),
                 detail = {
-                    string.format("%s → %s", equipped and equipped.name or L.SLOT_EMPTY,
-                        pick.item.name),
-                    table.concat(marks, "   "),
+                    pick.owned and L.EQUIP_NOW or L.ACQUIRE,
                     pick.availabilityNote,
+                    pick.classicDerived and L.CLASSIC_DERIVED or L.FOREVER_CLIENT_STATS,
                 },
-            }, 4)
+            }, 8)
         end
     end
+
+    W.Advance(content, 440)
+    W.Text(content, L.SLOT_LEGEND, T.FONT_DISABLED, 0, "textDim")
 end

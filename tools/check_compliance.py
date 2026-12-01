@@ -82,7 +82,7 @@ FORBIDDEN_PATTERNS = [
     # WoW's Lua has no network API, so a URL cannot be fetched from here — but an unexpected
     # one is still a signal worth failing on.
     (r"\bhttps?://(?!\S*(?:foreverdb\.net|everloot\.app|gblaku\.github\.io|github\.com"
-     r"|gnu\.org|worldofwarcraft\.blizzard\.com|foreverbase\.org|eternadex\.com))",
+     r"|gnu\.org|worldofwarcraft\.blizzard\.com|foreverbase\.org|eternadex\.com|conquestcapped\.com|youtube\.com))",
      "an unexpected URL in addon source"),
     (r"\b(?:api[_-]?key|bearer|authorization)\s*[=:]", "a credential in addon source"),
     (r"issecretvalue\s*\)\s*(?:==|~=)\s*(?:false|nil)",

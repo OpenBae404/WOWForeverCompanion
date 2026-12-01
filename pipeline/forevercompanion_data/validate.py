@@ -292,3 +292,63 @@ def validate_consumables(items: dict, enchants: dict, rules: list, meta: dict) -
     if not meta["gaps"]:
         errors.append("no consumable gaps declared, which cannot be right")
     return errors
+
+
+INCOME_CONFIDENCE = {"PRICE_CHECKED", "CREATOR_CLAIM", "UNVERIFIED", "UNAVAILABLE"}
+
+
+def validate_farming(farms: dict, meta: dict) -> list[str]:
+    """A farm may not carry an income figure without a confidence that justifies it."""
+    errors: list[str] = []
+    if not farms:
+        errors.append("no farming methods")
+    for farm_id, row in farms.items():
+        where = f"farm {farm_id}"
+        _check_envelope(where, row, errors)
+        income = row["income"]
+        if income["confidence"] not in INCOME_CONFIDENCE:
+            errors.append(f"{where}: income confidence {income['confidence']!r} is unknown")
+        has_figure = any(income.get(k) is not None for k in ("low", "typical", "high"))
+        if has_figure and income["confidence"] == "UNAVAILABLE":
+            errors.append(
+                f"{where}: carries an income figure but is marked UNAVAILABLE")
+        if not has_figure and income["confidence"] != "UNAVAILABLE":
+            errors.append(
+                f"{where}: claims {income['confidence']} but states no figure")
+        # A figure must trace to something. Inventing one is the failure this guards.
+        if has_figure and not income.get("creatorClaim") and not income.get("verdict"):
+            errors.append(f"{where}: an income figure with no quoted claim behind it")
+        if not row["route"]:
+            errors.append(f"{where}: no route")
+        if not row["zone"]:
+            errors.append(f"{where}: no zone")
+    if not meta.get("gaps"):
+        errors.append("no farming gaps declared")
+    if meta.get("runCap", {}).get("confidence") == "VERIFIED":
+        errors.append("the dungeon run cap is community-sourced and cannot be VERIFIED")
+    return errors
+
+
+def validate_talent_builds(builds: dict, talents: dict) -> list[str]:
+    """A build must spend the tree's own point budget on talents the tree actually has."""
+    errors: list[str] = []
+    druid = talents.get(11)
+    if not druid:
+        errors.append("no Druid tree to check builds against")
+        return errors
+    names = {node["name"]: node for node in druid["nodes"].values()}
+    for role, build in builds.items():
+        where = f"build {role}"
+        _check_envelope(where, build, errors)
+        if build["total"] != druid["maxPoints"]:
+            errors.append(
+                f"{where}: spends {build['total']} points, the tree allows "
+                f"{druid['maxPoints']}")
+        for name, rank in build["points"].items():
+            node = names.get(name)
+            if not node:
+                errors.append(f"{where}: {name!r} is not a talent in the tree")
+            elif rank > node["maxRanks"]:
+                errors.append(
+                    f"{where}: {name} at {rank} exceeds its maximum of {node['maxRanks']}")
+    return errors

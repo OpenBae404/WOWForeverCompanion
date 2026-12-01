@@ -71,7 +71,7 @@ function T.Spent(classID, configID)
     local allowed, why = T.CanReadLive()
     if not allowed then return nil, 0, 0, why end
 
-    local spent, total, unmapped = {}, 0, 0
+    local spent, total, unmapped, unreadable = {}, 0, 0, 0
     for _, spec in ipairs(tree.specs) do spent[spec] = 0 end
 
     local nodes = treeNodes(tree.treeID)
@@ -79,6 +79,7 @@ function T.Spent(classID, configID)
 
     for _, nodeID in ipairs(nodes) do
         local rank = nodeRank(configID, nodeID)
+        if rank == nil then unreadable = unreadable + 1 end
         if rank and rank > 0 then
             local known = tree.nodes[nodeID]
             if known then
@@ -89,22 +90,29 @@ function T.Spent(classID, configID)
             total = total + rank
         end
     end
-    return spent, total, unmapped
+    return spent, total, unmapped, nil, unreadable
 end
 
 --- Which spec holds the most points, and by how much.
+--- The spec with the most points. Returns nil on a tie: picking one arbitrarily would be a
+--- guess dressed as a measurement (review finding F024).
 function T.Dominant(spent)
-    local best, bestPoints, second = nil, -1, 0
+    local ordered = {}
     for spec, points in pairs(spent or {}) do
-        if points > bestPoints then
-            second = bestPoints >= 0 and bestPoints or 0
-            best, bestPoints = spec, points
-        elseif points > second then
-            second = points
-        end
+        ordered[#ordered + 1] = { spec = spec, points = points }
     end
-    if not best or bestPoints <= 0 then return nil, 0, 0 end
-    return best, bestPoints, bestPoints - second
+    table.sort(ordered, function(a, b)
+        if a.points ~= b.points then return a.points > b.points end
+        return a.spec < b.spec
+    end)
+    local best = ordered[1]
+    if not best or best.points <= 0 then return nil, 0, 0, "no talent points spent" end
+    local second = ordered[2] and ordered[2].points or 0
+    if best.points == second then
+        return nil, best.points, 0, string.format(
+            "%d points in two trees at once, so no tree is dominant", best.points)
+    end
+    return best.spec, best.points, best.points - second
 end
 
 --- Which talents of a keystone set the character actually has.
@@ -192,14 +200,17 @@ end
 --- Describe what the character has actually spent, measured rather than labelled.
 -- Returns { spec, points, spent, total, unmapped, role, roleConfidence, roleReason } or nil.
 function T.Describe(classID, configID)
-    local spent, total, unmapped, why = T.Spent(classID, configID)
+    local spent, total, unmapped, why, unreadable = T.Spent(classID, configID)
     if not spent then return nil, why end
-    local dominant, points, margin = T.Dominant(spent)
-    if not dominant then return nil, "no talent points spent" end
+    local dominant, points, margin, tieReason = T.Dominant(spent)
+    if not dominant then return nil, tieReason or "no talent points spent" end
 
     local result = {
         spec = dominant, points = points, margin = margin,
         spent = spent, total = total, unmapped = unmapped,
+        unreadable = unreadable or 0,
+        -- Carried so the tree view can render without a live read.
+        nodeRanks = T.NodeRanks(classID, configID),
     }
     if dominant == "feral" then
         local role, confidence, reason =
@@ -210,7 +221,12 @@ function T.Describe(classID, configID)
     else
         result.role = dominant == "balance" and "balance" or "restoration"
         result.roleReason = string.format("%d of %d points in %s", points, total, dominant)
-        if unmapped > 0 then
+        if (unreadable or 0) > 0 then
+            -- Nodes the client would not let us read could hold points anywhere.
+            result.roleConfidence = "UNVERIFIED"
+            result.roleReason = result.roleReason ..
+                string.format(", but %d node(s) could not be read", unreadable)
+        elseif unmapped > 0 then
             -- Points on nodes we do not know could belong to any spec.
             result.roleConfidence = "UNVERIFIED"
             result.roleReason = result.roleReason ..

@@ -21,6 +21,8 @@ Data\Manifest.lua
 Data\Phases.lua
 Data\Proficiency.lua
 Data\Recipes.lua
+Data\Farms.lua
+Data\FarmMeta.lua
 Data\Consumables.lua
 Data\Enchants.lua
 Data\StackingRules.lua
@@ -30,6 +32,7 @@ Data\StatWeights.lua
 Data\StatGaps.lua
 Data\Talents.lua
 Data\TalentKeystones.lua
+Data\TalentBuilds.lua
 Data\Items.lua
 Data\ItemsClassic.lua
 Data\Sources.lua
@@ -42,6 +45,7 @@ Modules\Scanner.lua
 Modules\Gear.lua
 Modules\Professions.lua
 Modules\Consumables.lua
+Modules\Farming.lua
 Modules\Filters.lua
 Modules\Lists.lua
 
@@ -50,6 +54,8 @@ UI\Widgets.lua
 UI\Shell.lua
 UI\Character.lua
 UI\Planner.lua
+UI\TalentTree.lua
+UI\Farming.lua
 UI\Panels.lua
 
 Core\Commands.lua

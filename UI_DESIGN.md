@@ -57,17 +57,17 @@ it can change what the player is wearing, and this addon does not act on the gam
 | Module | State | What it needs |
 |---|---|---|
 | Dashboard | **built** | — |
-| Character & Gear | **built** | model is feature-detected; enchant indicators need enchant data |
+| Character & Gear | **built** | two-column, model feature-detected, segmented ownership bar |
 | Gear Planner | **built** | 13 filters, search, saved lists per profile |
 | Progression | **built, shallow** | counts and grouping by source; quest chains and attunements need the instance dataset |
 | Professions | **partial** | shows the character's real skill levels; recipe advice needs the profession dataset |
 | Settings | **built** | — |
 | Dungeons & Raids | stub | a dungeon and raid database — no Encounter Journal exists on Forever |
-| Gold Farming | stub | farm definitions with routes, income and costs |
+| Gold Farming | **built** | 7 methods, readiness, session tracker |
+| Talents & Builds | **built** | 52-node tree, 4 published builds |
+| Consumables | **built** | 3 preparation tiers, inventory-aware |
+| Enchants | **built** | per slot, per role |
 | Recipe Database | stub | the profession and recipe dataset |
-| Talents & Builds | stub | verified `C_Traits` tree and node data from a live client |
-| Consumables & Buffs | stub | a consumable dataset with Forever-specific stacking rules |
-| Enchants | stub | enchant data per slot |
 | Reputation | stub | faction reward tables |
 | Shopping List | stub | market prices; Blizzard publishes no Forever auction API |
 

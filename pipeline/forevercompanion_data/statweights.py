@@ -273,3 +273,73 @@ def consumables() -> tuple[dict, dict, list, list]:
         "gaps": spec["gaps"],
     }
     return items, enchants, rules, meta
+
+
+FARMING = Path(__file__).resolve().parent.parent / "data" / "farming.json"
+
+
+def farming() -> tuple[dict, dict]:
+    """Farming methods, each carrying its own income confidence.
+
+    No income figure, gear floor or drop rate is synthesised here. Where a source states
+    nothing, the field stays null and the addon renders it as unknown.
+    """
+    spec = json.loads(FARMING.read_text())
+    # The income vocabulary is richer than the provenance vocabulary, so it is kept on the
+    # income table and mapped onto the standard confidence for the envelope.
+    envelope_confidence = {
+        "PRICE_CHECKED": "COMMUNITY_ESTIMATE",
+        "CREATOR_CLAIM": "UNVERIFIED",
+        "UNVERIFIED": "UNVERIFIED",
+        "UNAVAILABLE": "UNAVAILABLE",
+    }
+    farms = {}
+    for row in spec["farms"]:
+        farms[row["id"]] = {
+            "name": row["name"], "zone": row["zone"], "kind": row["kind"],
+            "minLevel": row["minLevel"], "profession": row.get("profession"),
+            "spec": row.get("spec"), "talents": row.get("talents"),
+            "loot": row.get("loot") or [], "route": row.get("route"),
+            "pullStrategy": row.get("pullStrategy"), "minGear": row.get("minGear"),
+            "difficulty": row.get("difficulty"), "income": row["income"],
+            "note": row.get("note"), "caveat": row.get("caveat"),
+            "prov": {
+                "source": "research", "source_url": row["source_url"],
+                "retrieved": row["retrieved"],
+                "client_build": row.get("client_build") or "not stated by the source",
+                "phase": "pre-raid",
+                "confidence": envelope_confidence[row["income"]["confidence"]],
+                "licence": "quoted and credited to the source",
+            },
+        }
+    meta = {
+        "incomeConfidence": spec["incomeConfidence"],
+        "runCap": spec["runCap"],
+        "gaps": spec["gaps"],
+    }
+    return farms, meta
+
+
+BUILDS = Path(__file__).resolve().parent.parent / "data" / "talentbuilds.json"
+
+
+def talent_builds() -> dict:
+    """Published builds per role. Every point total is checked against the tree."""
+    spec = json.loads(BUILDS.read_text())
+    out = {}
+    for role, build in spec["builds"].items():
+        out[role] = {
+            "name": build["name"], "purpose": build["purpose"],
+            "points": build["points"], "order": build.get("order"),
+            "rotation": build.get("rotation"),
+            "prerequisites": build.get("prerequisites"),
+            "total": sum(build["points"].values()),
+            "prov": {
+                "source": "foreverdb", "source_url": spec["source_url"],
+                "retrieved": spec["retrieved"], "client_build": spec["client_build"],
+                "phase": "pre-raid", "confidence": spec["confidence"],
+                "licence": "quoted and credited to the source",
+            },
+            "caveat": spec["caveat"],
+        }
+    return out

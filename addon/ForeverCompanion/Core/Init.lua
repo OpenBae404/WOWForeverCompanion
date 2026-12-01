@@ -21,6 +21,7 @@ local defaults = {
     chars = {},
     lists = {},
     talentDumps = {},
+    farmSessions = {},
 }
 
 local function mergeDefaults(target, source)

@@ -133,6 +133,37 @@ Blizzard policy text could not be retrieved without logging in.
 
 ## [Unreleased] — working toward v0.2.0
 
+### Added (round 9 — the interface and two functional modules)
+- **Two-column Character & Gear.** Left: the player's model with the equipment ring, a
+  current/target toggle, gear score against the target, and a **segmented ownership bar** with
+  one cell per slot. Right: upgrades grouped by where they are, then the compact gear list.
+- **Visual talent tree.** Three columns, seven tiers, all 52 nodes drawn from the live-client
+  mapping with native spell icons. Border colour compares your allocation against the
+  published build: gold = spent, green = matches, orange = fewer, red = more. Read-only.
+- **Published Druid builds** for all four roles, quoted from ForeverDB with its own caveat
+  that they were "planned from the client data: level 60 has never been playable in the beta".
+  `validate_talent_builds` checks each against the live tree: **all four spend exactly 51
+  points and every talent name exists**, which is an independent cross-check of the node map.
+- **Gold farming advisor.** Seven methods with route, pull strategy, loot, profession and
+  source. Income carries its own confidence: three farms are ForeverDB **price-checked**
+  ranges with a verdict, two are commercial-guide figures at `UNVERIFIED`, two state nothing
+  and show "no income figure is stated". The build **fails** if a figure appears without a
+  quoted claim behind it, or if a farm claims a confidence while stating no figure.
+- **Personalised farming readiness**, three-state. A farm whose gear floor no source states can
+  never read "ready" — it reads "unknown" and names what is missing.
+- **Manual farming session tracker.** Start, stop, reset. Money delta, loot, repairs,
+  consumables, gross/net/estimated per hour, and a history. **Realised gold and held inventory
+  are kept apart**, and held value counts at most what the session actually looted, so selling
+  loot later cannot be double counted. It automates nothing.
+
+### Fixed (round 9)
+- Role inference consumes **cached snapshots only** and never triggers a live read (F024).
+- `Dominant` **refuses a tie** instead of picking a tree alphabetically.
+- Nodes the client would not let us read are counted, and an allocation with unreadable nodes
+  is never reported `VERIFIED`.
+- `emit_lua` shadowed the client-build parameter with a loop variable, putting a table into
+  `Manifest.clientBuild`. Caught by the existing provenance tests.
+
 ### Added (round 8 — consumables and enchants)
 - **25 consumables and 30 enchants**, researched and quoted with source URL, retrieval date
   and client build: buff food, elixirs, flasks, potions and weapon oils, plus the recommended

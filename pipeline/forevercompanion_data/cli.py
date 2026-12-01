@@ -46,6 +46,8 @@ def cmd_verify(args) -> int:
     talents, keystones = statweights.talents()
     errors += validate.validate_talents(talents, keystones)
     errors += validate.validate_consumables(*statweights.consumables())
+    errors += validate.validate_farming(*statweights.farming())
+    errors += validate.validate_talent_builds(statweights.talent_builds(), talents)
     print(
         f"build {build}: {len(forever)} Forever items, {len(classic)} Classic-derived, "
         f"{sum(len(v) for v in srcs.values())} source rows over {len(srcs)} items, "
@@ -70,7 +72,15 @@ def cmd_build(args) -> int:
     scales = statweights.scales({**forever, **classic})
     talents, keystones = statweights.talents()
     consumables = statweights.consumables()
+    farming = statweights.farming()
+    builds = statweights.talent_builds()
     validate.assert_profiles_valid(profiles, gaps, scales)
+    build_errors = validate.validate_talent_builds(builds, talents)
+    if build_errors:
+        raise validate.ValidationError("\n  ".join(["build validation failed:"] + build_errors))
+    farm_errors = validate.validate_farming(*farming)
+    if farm_errors:
+        raise validate.ValidationError("\n  ".join(["farm validation failed:"] + farm_errors))
     consumable_errors = validate.validate_consumables(*consumables)
     if consumable_errors:
         raise validate.ValidationError("\n  ".join(["consumable validation failed:"]
@@ -85,7 +95,7 @@ def cmd_build(args) -> int:
                                                    + recipe_errors))
     manifest = emit_lua.emit(
         forever, classic, srcs, prof, normalize.PHASES, build, meta, profiles, gaps, scales,
-        recipes=recipes, talents=talents, keystones=keystones, consumables=consumables
+        recipes=recipes, talents=talents, keystones=keystones, consumables=consumables, farming=farming, builds=builds
     )
     for name, info in manifest["files"].items():
         print(f"  {name:20} {info['rows']:>7} rows  {info['bytes'] / 1024:>8.0f} KiB")

@@ -136,7 +136,7 @@ def _source_tables(records: dict, prov: ProvTable) -> tuple[str, str, int]:
 
 
 def emit(forever, classic, srcs, prof, phases, build, meta, profiles, gaps, scales,
-         recipes=None, talents=None, keystones=None, consumables=None) -> dict:
+         recipes=None, talents=None, keystones=None, consumables=None, farming=None, builds=None) -> dict:
     prov = ProvTable()
     written: dict[str, dict] = {}
 
@@ -176,6 +176,15 @@ def emit(forever, classic, srcs, prof, phases, build, meta, profiles, gaps, scal
                len(enchant_records))
         record("StackingRules.lua", f"ns.Data.StackingRules = {_val(rules)}\n", len(rules))
         record("ConsumableMeta.lua", f"ns.Data.ConsumableMeta = {_val(meta)}\n", len(meta))
+    if farming:
+        farms, farm_meta = farming
+        farm_records = {}
+        for farm_id, row in farms.items():
+            row = dict(row)
+            row["prov"] = prov.ref(row["prov"])
+            farm_records[farm_id] = row
+        record("Farms.lua", f"ns.Data.Farms = {_val(farm_records)}\n", len(farm_records))
+        record("FarmMeta.lua", f"ns.Data.FarmMeta = {_val(farm_meta)}\n", len(farm_meta))
     record("Phases.lua", f"ns.Data.Phases = {_val(phases)}\n", len(phases))
     precs = {}
     for pid, rec in profiles.items():
@@ -190,6 +199,15 @@ def emit(forever, classic, srcs, prof, phases, build, meta, profiles, gaps, scal
         entry["prov"] = prov.ref(entry["prov"])
         talent_records[class_id] = entry
     record("Talents.lua", f"ns.Data.Talents = {_val(talent_records)}\n", len(talent_records))
+    build_records = {}
+    # NB: do not name the loop variable `build` — that is the client build string parameter,
+    # and shadowing it put a table into Manifest.clientBuild.
+    for role, talent_build in (builds or {}).items():
+        talent_build = dict(talent_build)
+        talent_build["prov"] = prov.ref(talent_build["prov"])
+        build_records[role] = talent_build
+    record("TalentBuilds.lua", f"ns.Data.TalentBuilds = {_val(build_records)}\n",
+           len(build_records))
     record("TalentKeystones.lua", f"ns.Data.TalentKeystones = {_val(keystones or {})}\n",
            len(keystones or {}))
     record("StatScales.lua", f"ns.Data.StatScales = {_val(scales)}\n", len(scales))

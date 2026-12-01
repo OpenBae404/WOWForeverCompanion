@@ -1,0 +1,123 @@
+{
+ "_comment": [
+  "Published level-60 Druid builds, quoted from https://foreverdb.net/class/Druid/builds,",
+  "retrieved 2026-12-01, page states 'Checked against WoW Forever build 1.60.1.71139'.",
+  "",
+  "THE SOURCE'S OWN CAVEAT, carried verbatim because it matters: 'Planned from the client",
+  "data: level 60 has never been playable in the beta, which stopped at 30.' That contradicts",
+  "the live 2026-11-04 launch. These are client-data extrapolations, not measured builds, so",
+  "they are COMMUNITY_ESTIMATE and the UI says so.",
+  "",
+  "Talent names match Data/Talents.lua, which was read off a live client."
+ ],
+ "source_url": "https://foreverdb.net/class/Druid/builds",
+ "retrieved": "2026-12-01",
+ "client_build": "1.60.1.71139",
+ "confidence": "COMMUNITY_ESTIMATE",
+ "caveat": "ForeverDB states these are planned from client data and that level 60 was never playable in the beta. No source measures them.",
+ "builds": {
+  "feral-dps": {
+   "name": "Group cat with Naturalist",
+   "purpose": "Cat damage in a group, with the bear capstone taken last for emergencies.",
+   "points": {
+    "Ferocity": 5,
+    "Furor": 5,
+    "Feral Swiftness": 2,
+    "Thick Hide": 3,
+    "Shredding Attacks": 3,
+    "Savage Fury": 2,
+    "Sharpened Claws": 2,
+    "Predatory Strikes": 3,
+    "Predatory Discipline": 1,
+    "Blood Frenzy": 2,
+    "Leader of the Pack": 1,
+    "Natural Instinct": 2,
+    "Rend and Tear": 5,
+    "Shifting Power": 1,
+    "Primal Bite": 1,
+    "Heart of the Wild": 5,
+    "Naturalist": 5,
+    "Natural Shapeshifter": 3
+   },
+   "order": "Naturalist at 51 to 53, Natural Shapeshifter at 54 to 56, Thick Hide at 57 to 59 and Primal Bite at 60.",
+   "rotation": "Rake, Shred, Rip, Ferocious Bite, and Shifting Power when low."
+  },
+  "feral-tank": {
+   "name": "Dire bear tank with Heart of the Wild",
+   "purpose": "Bear tanking, with Lacerate as the main single-target threat.",
+   "points": {
+    "Ferocity": 5,
+    "Furor": 5,
+    "Thick Hide": 3,
+    "Feral Swiftness": 2,
+    "Feral Instinct": 3,
+    "Brutal Impact": 2,
+    "Feral Charge": 1,
+    "Savage Fury": 2,
+    "Sharpened Claws": 2,
+    "Lacerate": 1,
+    "Blood Frenzy": 2,
+    "Predatory Strikes": 3,
+    "Leader of the Pack": 1,
+    "Natural Instinct": 2,
+    "Natural Reaction": 5,
+    "Rend and Tear": 5,
+    "Primal Bite": 1,
+    "Heart of the Wild": 5,
+    "Natural Shapeshifter": 1
+   },
+   "order": "Feral Instinct at 51 and 52, Brutal Impact at 53 and 54, Heart of the Wild at 55 to 59 and Natural Shapeshifter at 60.",
+   "rotation": "Lacerate to 5 stacks, Primal Bite whenever it's ready, Maul with spare Rage, Swipe on packs."
+  },
+  "balance": {
+   "name": "Moonkin with Naturalist",
+   "purpose": "Ranged damage in a group, built around Eclipse.",
+   "points": {
+    "Starlight Wrath": 5,
+    "Genesis": 5,
+    "Moonglow": 3,
+    "Moon and Stars": 2,
+    "Nature's Majesty": 2,
+    "Nature's Reach": 2,
+    "Nature's Splendor": 1,
+    "Insect Swarm": 1,
+    "Vengeance": 5,
+    "Nature's Grace": 1,
+    "Eclipse": 3,
+    "Dreamstate": 5,
+    "Moonkin Form": 1,
+    "Nature's Focus": 5,
+    "Naturalist": 5,
+    "Reflection": 2,
+    "Subtlety": 3
+   },
+   "order": "Naturalist at 51 to 55, Reflection at 56 and 57, and Subtlety at 58 to 60.",
+   "rotation": "Insect Swarm and Moonfire kept up, Wrath as the filler; two Wraths, then two quick Starfires under Eclipse."
+  },
+  "restoration": {
+   "name": "Dungeon healer with Heart of the Wild",
+   "purpose": "Dungeon healing, with Wild Growth as the group heal.",
+   "points": {
+    "Nature's Focus": 5,
+    "Heart of the Wild": 5,
+    "Naturalist": 5,
+    "Subtlety": 3,
+    "Reflection": 3,
+    "Gift of Nature": 5,
+    "Bloom": 1,
+    "Tranquil Spirit": 5,
+    "Improved Rejuvenation": 3,
+    "Swiftmend": 1,
+    "Nature's Swiftness": 1,
+    "Living Spirit": 3,
+    "Improved Tranquility": 2,
+    "Improved Regrowth": 5,
+    "Wild Growth": 1,
+    "Genesis": 3
+   },
+   "order": "Subtlety at 51 and 52, Heart of the Wild at 53 to 57 and Genesis at 58 to 60.",
+   "rotation": "Rejuvenation on the tank, Regrowth for big hits, Wild Growth when the party is hurt, Swiftmend and Nature's Swiftness for emergencies.",
+   "prerequisites": "Naturalist 5/5 is required for Nature's Swiftness; Improved Rejuvenation 3/3 for Improved Regrowth; Living Spirit 3/3 for Wild Growth."
+  }
+ }
+}
