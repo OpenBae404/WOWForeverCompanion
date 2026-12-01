@@ -12,14 +12,15 @@ active, and every value passes the secret-value gate before it is stored.
 ## Steps
 
 1. Log in on the character whose talents you want recorded. **Out of combat.**
-2. Type:
+2. Type the command with a label naming the spec you are currently in:
 
    ```
-   /fc talents dump
+   /fc talents dump feral-cat
    ```
 
    It prints a summary, for example:
-   `talent dump: config 7 (type 4), 3 tree(s), 112 node(s), 51 point(s)`
+   `dumped 'feral-cat': config 7 (type 4), 3 tree(s), 112 node(s), 51 point(s)`
+   `1 layout(s) stored. Nothing was overwritten.`
 
 3. Type `/reload`. SavedVariables are only written on reload or logout.
 4. Open:
@@ -28,18 +29,30 @@ active, and every value passes the secret-value gate before it is stored.
    D:\World of Warcraft\_forever_\WTF\Account\<ACCOUNT>\SavedVariables\ForeverCompanion.lua
    ```
 
-5. Copy the whole `ForeverCompanionDB["talentDump"]` table and send it.
+5. Copy the whole `ForeverCompanionDB["talentDumps"]` table and send it.
 
-If the file is large, the `talentDump` table alone is enough — it starts at
-`["talentDump"] = {` and ends at the matching `},`.
+## Dumps never overwrite each other
 
-## Worth repeating for each spec
+Layouts accumulate under their labels. The addon fingerprints which nodes carry which rank, so:
 
-If you can, do it once per talent layout you actually play — Feral cat, Feral bear,
-Restoration. Two dumps of the *same* tree with *different* points spent are what make the
-bear-versus-cat distinction learnable; one dump only gives the tree's shape.
+- re-running the dump on the **same** layout updates that entry in place, no duplicate;
+- a **different** layout under the same label is stored under its own key, never on top of the
+  first;
+- `/fc talents list` shows everything collected so far.
 
-Name which spec each dump is, since the addon cannot tell.
+So you can dump whenever you happen to be in a spec, across days, without losing anything.
+
+**Do not buy a talent reset for this.** Dump whichever layout you are already using. If you
+respec for your own reasons, dump again afterwards and both are kept — that second layout is
+exactly what makes bear-versus-cat learnable, but it is not worth gold to produce on demand.
+
+## If part of the tree cannot be read
+
+The summary will say so:
+`3 part(s) of the tree could not be read`
+
+That is recorded inside the dump as an `incomplete` list rather than passing silently as a
+complete dump. Send it anyway — knowing what the client refused is itself useful.
 
 ## What it records
 

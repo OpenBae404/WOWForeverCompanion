@@ -41,14 +41,61 @@ T.ok(node.entries[1].spellName ~= nil, "with a name for human reading")
 -- An unspent node is still recorded: the mapping needs the whole tree, not only your picks.
 T.eq(tree.nodes[2].activeRank, 0, "an unspent node is recorded with rank 0")
 
+-- F020: incomplete reads are reported rather than silently dropped.
+T.ok(type(dump.incomplete) == "table", "a dump carries a list of what it could not read")
+T.eq(#dump.incomplete, 0, "and that list is empty on a healthy client")
+
 -- Run() stores it and summarises.
-local summary = D.Run()
+ns.db.talentDumps = {}
+local summary = D.Run("feral-cat")
 T.ok(summary ~= nil, "Run returns a summary")
 T.eq(summary.trees, 2, "counting trees")
 T.eq(summary.nodes, 3, "nodes")
 T.eq(summary.spent, 8, "and points spent across them")
-T.ok(ns.db.talentDump ~= nil, "and stores the dump in SavedVariables")
+T.eq(summary.label, "feral-cat", "the label given is used")
+T.eq(summary.stored, 1, "one layout stored")
+T.ok(ns.db.talentDump ~= nil, "the newest dump is still reachable for older tooling")
 T.eq(ns.db.talentDump.configID, 7, "with the config id intact")
+
+-- F020: a second dump must not silently overwrite the first.
+local again = D.Run("feral-cat")
+T.eq(again.replaced, true, "re-dumping the identical layout updates it in place")
+T.eq(again.stored, 1, "and does not add a duplicate")
+
+-- A different layout under the same label keeps both.
+local realNodeInfo = C_Traits.GetNodeInfo
+C_Traits.GetNodeInfo = function(config, nodeID)
+    local node = realNodeInfo(config, nodeID)
+    if node and nodeID == 5002 then
+        local copy = {}
+        for k, v in pairs(node) do copy[k] = v end
+        copy.activeRank = 2   -- a different allocation: this is a different layout
+        return copy
+    end
+    return node
+end
+local third = D.Run("feral-cat")
+T.eq(third.replaced, false, "a different layout is not treated as the same one")
+T.eq(third.stored, 2, "so both layouts are kept")
+T.ok(third.key ~= "feral-cat", "under a distinct key")
+C_Traits.GetNodeInfo = realNodeInfo
+
+T.eq(#D.Stored(), 2, "both layouts are listed")
+
+-- F020: refuse when secrecy or restriction detection is unavailable.
+local realIsSecret = issecretvalue
+issecretvalue = nil
+local blind, blindWhy = D.Collect()
+T.nilish(blind, "no dump when the client cannot report secrecy")
+T.ok(blindWhy:find("secret"), "and it says so")
+issecretvalue = realIsSecret
+
+local realRestricted = C_RestrictedActions
+C_RestrictedActions = nil
+local unsure, unsureWhy = D.Collect()
+T.nilish(unsure, "no dump when the restriction state cannot be read")
+T.ok(unsureWhy:find("restriction state"), "and it says so")
+C_RestrictedActions = realRestricted
 
 -- Nothing in the dump may be a secret value.
 local function noSecrets(t, path)
@@ -63,7 +110,15 @@ local function noSecrets(t, path)
     end
     return true
 end
-T.ok(noSecrets(ns.db.talentDump, "talentDump"), "no secret value reaches SavedVariables")
+T.ok(noSecrets(ns.db.talentDumps, "talentDumps"), "no secret value reaches SavedVariables")
+
+-- An API that returns something unreadable must be reported, not skipped quietly.
+local realTreeNodes = C_Traits.GetTreeNodes
+C_Traits.GetTreeNodes = function() return "not a table" end
+local partial = D.Collect()
+T.ok(partial ~= nil, "an unreadable node list still produces a dump")
+T.ok(#partial.incomplete > 0, "and the gap is recorded rather than passing as complete")
+C_Traits.GetTreeNodes = realTreeNodes
 
 -- A client without C_Traits must fail closed, not invent a dump.
 local realTraits = C_Traits

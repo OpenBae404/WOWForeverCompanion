@@ -135,7 +135,8 @@ def _source_tables(records: dict, prov: ProvTable) -> tuple[str, str, int]:
     return "\n".join(lines), f"ns.Data.Sources = {_val(sources)}\n", len(sources)
 
 
-def emit(forever, classic, srcs, prof, phases, build, meta, profiles, gaps, scales) -> dict:
+def emit(forever, classic, srcs, prof, phases, build, meta, profiles, gaps, scales,
+         recipes=None) -> dict:
     prov = ProvTable()
     written: dict[str, dict] = {}
 
@@ -149,6 +150,12 @@ def emit(forever, classic, srcs, prof, phases, build, meta, profiles, gaps, scal
     record("ItemSources.lua", item_src_body, len(srcs))
     record("Sources.lua", src_body, n_sources)
     record("Proficiency.lua", f"ns.Data.Proficiency = {_val(prof)}\n", len(prof))
+    recipe_records = {}
+    for spell_id, rec in (recipes or {}).items():
+        rec = dict(rec)
+        rec["prov"] = prov.ref(rec["prov"])
+        recipe_records[spell_id] = rec
+    record("Recipes.lua", f"ns.Data.Recipes = {_val(recipe_records)}\n", len(recipe_records))
     record("Phases.lua", f"ns.Data.Phases = {_val(phases)}\n", len(phases))
     precs = {}
     for pid, rec in profiles.items():

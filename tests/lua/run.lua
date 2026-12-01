@@ -9,11 +9,11 @@ local addon = root .. "/addon/ForeverCompanion/"
 
 local FILES = {
     "Core/Init.lua", "Core/Util.lua", "Core/Restrictions.lua", "Locale/enUS.lua",
-    "Data/Provenance.lua", "Data/Manifest.lua", "Data/Phases.lua", "Data/Proficiency.lua",
+    "Data/Provenance.lua", "Data/Manifest.lua", "Data/Phases.lua", "Data/Proficiency.lua", "Data/Recipes.lua",
     "Data/StatScales.lua", "Data/StatWeights.lua", "Data/StatGaps.lua",
     "Data/Items.lua", "Data/ItemsClassic.lua", "Data/Sources.lua", "Data/ItemSources.lua",
     "Modules/Role.lua", "Modules/TalentDump.lua", "Modules/Scanner.lua", "Modules/Gear.lua",
-    "Modules/Filters.lua", "Modules/Lists.lua",
+    "Modules/Professions.lua", "Modules/Filters.lua", "Modules/Lists.lua",
 }
 
 for _, file in ipairs(FILES) do
@@ -25,7 +25,7 @@ end
 -- The addon normally builds its database on ADDON_LOADED; do it here.
 ForeverCompanionDB = { version = 1, settings = { showClassicDerived = true,
                                                 weightOverrides = {}, uiScale = 1 },
-                       chars = {}, lists = {} }
+                       chars = {}, lists = {}, talentDumps = {} }
 ns.db = ForeverCompanionDB
 
 local passed, failed = 0, 0
@@ -52,7 +52,7 @@ end
 
 for _, name in ipairs({ "test_restrictions", "test_util", "test_role", "test_gear",
                         "test_data", "test_scanner", "test_availability",
-                        "test_filters", "test_lists", "test_eligibility", "test_talentdump" }) do
+                        "test_filters", "test_lists", "test_eligibility", "test_talentdump", "test_professions" }) do
     local chunk, err = loadfile(root .. "/tests/lua/" .. name .. ".lua")
     if not chunk then error("load " .. name .. ": " .. tostring(err)) end
     print("== " .. name)

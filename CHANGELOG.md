@@ -133,6 +133,28 @@ Blizzard policy text could not be retrieved without logging in.
 
 ## [Unreleased] — working toward v0.2.0
 
+### Added (round 6)
+- **Crafting advisor (Workstream C).** 2,310 recipes ingested — 592 Leatherworking, 471
+  Tailoring, 506 Blacksmithing, 272 Engineering, 196 Alchemy, 132 Cooking, 82 Enchanting,
+  32 First Aid. `Modules/Professions.lua` cross-references the character's own professions
+  against the recipe set and ranks craftable items that would beat what they currently wear,
+  per role. Class spells recorded as "crafted" by the source (Conjure Food, Create Soulstone)
+  are excluded — they are not professions.
+- **Reagents, required skill and where a recipe is taught are deliberately absent.** They are
+  not in the ingested dataset, so they are `nil`, the UI says so, and the build **fails** if
+  any of them is ever set without a source behind it.
+- Known-recipe status is three-state: a recipe set that was never scanned reads *unknown*,
+  never "you do not know this".
+
+### Changed (round 6)
+- `/fc talents dump <label>` now accumulates layouts instead of overwriting. Identical layouts
+  update in place; a different layout under the same label is kept under its own key.
+  `/fc talents list` shows what has been collected. **No talent reset is needed** — dump
+  whichever spec you happen to be in, whenever.
+- The talent dump validates every API table before indexing or iterating it, checks secrecy
+  before reading, **refuses outright** when the client cannot report secrecy or restriction
+  state, and records an `incomplete` list of anything it could not read.
+
 ### Fixed (round 5)
 - **Unknown eligibility was being reported as confirmed** (F018a). `SourceReachable` returned
   true for an unknown faction, so the item read as obtainable — and 30,355 of 39,450 rows

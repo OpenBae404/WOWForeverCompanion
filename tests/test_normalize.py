@@ -157,3 +157,32 @@ def test_source_rows_carry_their_gate_faction_and_class_restriction():
     assert out[1][0]["gate"] == "faction"
     assert out[1][0]["faction"] == "Alliance"
     assert out[1][0]["classOnly"] == "Paladin"
+
+
+def test_recipes_keep_only_real_professions():
+    """Class spells such as Conjure Food are recorded as 'crafted' and are not professions."""
+    rows = [
+        {"spellID": 1, "itemID": 100, "profession": "Leatherworking", "recipe": "Boots"},
+        {"spellID": 1, "itemID": 101, "profession": "Leatherworking", "recipe": "Boots"},
+        {"spellID": 2, "itemID": 200, "profession": "Arcane", "recipe": "Conjure Food"},
+        {"spellID": 3, "itemID": 300, "profession": "Cooking", "recipe": "Stew"},
+    ]
+    out = normalize.recipes(rows, BUILD, WHEN)
+    assert set(out) == {1, 3}
+    assert out[1]["makes"] == [100, 101]
+    assert out[3]["profession"] == "Cooking"
+
+
+def test_recipe_gaps_stay_empty():
+    rows = [{"spellID": 1, "itemID": 100, "profession": "Leatherworking", "recipe": "Boots"}]
+    rec = normalize.recipes(rows, BUILD, WHEN)[1]
+    # Not ingested from any source yet; must not be filled with a plausible guess.
+    assert rec["reagents"] is None
+    assert rec["skillRequired"] is None
+    assert rec["taughtBy"] is None
+    assert rec["prov"]["client_build"] == BUILD
+
+
+def test_a_recipe_without_a_spell_id_is_dropped():
+    rows = [{"spellID": None, "itemID": 100, "profession": "Cooking", "recipe": "Stew"}]
+    assert normalize.recipes(rows, BUILD, WHEN) == {}

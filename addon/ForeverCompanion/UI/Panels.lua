@@ -228,9 +228,45 @@ UI.drawers.professions = function(content)
     end
 
     W.Advance(content, 10)
-    W.Text(content, T.Wrap("warn", L.NOT_BUILT), T.FONT)
-    W.Text(content, L.NEEDS_RECIPES, T.FONT_SMALL, 0, "textDim")
-    W.Text(content, L.PROFESSIONS_SCANNED_ONLY, T.FONT_DISABLED, 0, "textDim")
+
+    -- Craftable upgrades for the current role, from the ingested recipe set.
+    local profileID = UI.CurrentProfile()
+    W.Text(content, T.Wrap("gold", L.CRAFTABLE_UPGRADES), T.FONT)
+    if not profileID then
+        W.Text(content, L.ROLE_UNKNOWN, T.FONT_SMALL, 0, "textDim")
+    else
+        local upgrades, why = ns.Professions.Upgrades(char, profileID, { limit = 12 })
+        if #upgrades == 0 then
+            W.Text(content, why and (L.NO_CRAFTABLE .. " (" .. why .. ")") or L.NO_CRAFTABLE,
+                T.FONT_SMALL, 0, "textDim")
+        else
+            for _, entry in ipairs(upgrades) do
+                local knows = entry.known
+                local status = knows == true and T.Wrap("good", L.RECIPE_KNOWN)
+                    or knows == false and T.Wrap("warn", L.RECIPE_MISSING)
+                    or T.Wrap("textDim", L.RECIPE_UNKNOWN)
+                W.ItemRow(content, entry.itemID, entry.item, {
+                    value = string.format("%+.2f", entry.gain),
+                    meta = string.format("%s · %s · %s", L["SLOT_" .. (function()
+                        for _, slot in ipairs(ns.Util.SLOTS) do
+                            if slot.id == entry.slotID then return slot.key end
+                        end
+                        return "HEAD"
+                    end)()], entry.profession, status),
+                    detail = {
+                        string.format("%s %s (%s)", entry.profession,
+                            tostring(entry.professionRank), tostring(entry.recipe.recipe)),
+                        L.RECIPE_DETAIL_MISSING,
+                    },
+                }, 4)
+            end
+        end
+    end
+
+    W.Advance(content, 10)
+    local total, withDetail = ns.Professions.Coverage()
+    W.Text(content, L.RECIPE_COVERAGE:format(total, withDetail), T.FONT_DISABLED, 0, "textDim")
+    W.Text(content, L.NEEDS_RECIPES, T.FONT_DISABLED, 0, "textDim")
 end
 
 -- Settings -------------------------------------------------------------------------------------

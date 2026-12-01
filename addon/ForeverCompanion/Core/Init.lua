@@ -20,6 +20,7 @@ local defaults = {
     },
     chars = {},
     lists = {},
+    talentDumps = {},
 }
 
 local function mergeDefaults(target, source)

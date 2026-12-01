@@ -71,14 +71,15 @@ current-content correctness; multi-specialisation support. **Not met yet.** Prog
 | D8 | Crafting recipe and material availability | **not started** — needs the profession dataset |
 | D9 | PvP rank requirements | **not started** |
 | D10 | Stat weights cross-checked against a second source | **not started** — compare our level 60 ranking against ForeverDB's own BiS picks per slot |
-| D11 | Automatic talent recognition by verified node id | **unblocked** — `/fc talents dump` built (F019); needs one run per spec from the live client |
+| D11 | Automatic talent recognition by verified node id | **awaiting your dumps** — `/fc talents dump <label>` shipped in the diag1 build; layouts accumulate and never overwrite |
 | D12 | Equipped items that cannot be read | **not started** — needs `C_Item.RequestLoadItemDataByID` warming |
 | U1 | Two-column layout, model and score left, actions right | **not started** — the biggest remaining UI gap |
 | U2 | "BiS owned" progress with a segmented bar | **not started** |
 | U3 | Expandable detail rows | widget exists, unused |
 | U4 | Resizable window | **not started** |
 | F1 | Gold farming module with evidence | **not started** — needs farm data |
-| F2 | Professions and crafting advisor | **not started** — needs the recipe dataset |
+| F2 | Professions and crafting advisor | **partial** — 2,310 recipes ingested (592 Leatherworking, 132 Cooking, 32 First Aid); craftable upgrades per role working. Reagents, skill levels and recipe sources still absent and reported as such |
+| F5 | Known-recipe scanning from the trade skill window | **not started** — `Knows()` is three-state and reports unknown until scanned |
 | F3 | Consumables and enchants | **not started** — needs both datasets |
 | F4 | Talent builds per role | **blocked** on D11 |
 | P1 | Memory: 45.5 MB live baseline | **not started** — candidate indexing and lazy data loading |

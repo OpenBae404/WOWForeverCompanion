@@ -2,7 +2,7 @@
 ## Title: ForeverCompanion
 ## Notes: Character progression advisor: what to equip, farm, craft and do next.
 ## Author: OpenBae404
-## Version: 0.1.0-alpha.3
+## Version: 0.1.0-alpha.3-diag1
 ## IconTexture: Interface\Icons\INV_Misc_Book_09
 ## SavedVariables: ForeverCompanionDB
 ## SavedVariablesPerCharacter: ForeverCompanionCharDB
@@ -20,6 +20,7 @@ Data\Provenance.lua
 Data\Manifest.lua
 Data\Phases.lua
 Data\Proficiency.lua
+Data\Recipes.lua
 Data\StatScales.lua
 Data\StatWeights.lua
 Data\StatGaps.lua
@@ -32,6 +33,7 @@ Modules\Role.lua
 Modules\TalentDump.lua
 Modules\Scanner.lua
 Modules\Gear.lua
+Modules\Professions.lua
 Modules\Filters.lua
 Modules\Lists.lua
 

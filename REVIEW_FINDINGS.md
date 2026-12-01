@@ -295,6 +295,28 @@ level 60 character. 136 engine assertions passed while both bugs were live.
   comparison, separating current-content from future-content recommendations as a browsable
   preview rather than an exclusion, and the dashboard layout itself.
 
+## Round 6 — parallel workstreams, 2026-12-01
+
+### F020 — diagnostic hardening
+- **Status:** **accepted**, fixed. Every point in the review was a real hole.
+- `TalentDump` indexed and iterated API tables without checking type or secrecy first; it now
+  validates each one and skips unreadable ones into a recorded `incomplete` list rather than
+  erroring or passing as complete.
+- It now **refuses outright** when `issecretvalue` or `C_RestrictedActions` is unavailable. A
+  diagnostic that guesses about secrecy is worse than no diagnostic.
+- Consecutive dumps can no longer overwrite each other. Layouts are fingerprinted by which
+  nodes carry which rank: an identical layout updates in place, a different one is stored under
+  its own key, and `/fc talents list` shows the collection. **No talent reset is required** —
+  the review was right to flag that, and the design now assumes you dump whatever you are
+  already in.
+
+### Not yet addressed from this round
+Workstream B (two-column layout), D (farming), F (planner), and within A: item-level
+restrictions, quest prerequisites, complete-set optimisation and the independent BiS
+cross-check. Tracked in `PROJECT_PLAN.md`. Two research agents are running on consumables and
+on farming/talent builds; their findings land in `THEORYCRAFTING.md` and `DATA_SOURCES.md` when
+they return.
+
 ## Round 5 — GPT review of increment 1, commit `aba3d98`, 2026-12-01
 
 Three P0s. **All three accepted.** Two of them contradict claims I made in the previous

@@ -181,3 +181,26 @@ def assert_profiles_valid(profiles: dict, gaps: list, scales: dict) -> None:
     errors = validate_profiles(profiles, gaps, scales)
     if errors:
         raise ValidationError("\n  ".join(["profile validation failed:"] + errors))
+
+
+def validate_recipes(recipes: dict, items: dict) -> list[str]:
+    """A recipe must name a known profession, make a known item, and be honest about gaps."""
+    from .normalize import KNOWN_PROFESSIONS
+
+    errors: list[str] = []
+    if not recipes:
+        errors.append("no recipes were ingested")
+    for spell_id, rec in recipes.items():
+        where = f"recipe {spell_id}"
+        _check_envelope(where, rec, errors)
+        if rec["profession"] not in KNOWN_PROFESSIONS:
+            errors.append(f"{where}: {rec['profession']!r} is not a profession")
+        if not rec["makes"]:
+            errors.append(f"{where}: makes nothing")
+        # These are not yet ingested. They must stay explicitly unavailable, never be
+        # filled with a plausible-looking guess.
+        for field in ("reagents", "skillRequired", "taughtBy"):
+            if rec[field] is not None:
+                errors.append(
+                    f"{where}: {field} is set, but no source for it has been ingested")
+    return errors

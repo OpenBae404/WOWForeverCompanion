@@ -102,6 +102,31 @@ def quest_restrictions(db_path: Path) -> dict:
     return out
 
 
+def recipes(db_path: Path):
+    """Crafting routes: the spell that makes an item, and which profession casts it.
+
+    The dataset records a crafted row as profession in `name`, the crafting spell in
+    `source_id`, and "<Recipe name>; learned from recipe" in `extra`. Reagents, skill
+    requirements and where a recipe is taught are NOT in this dataset — those need
+    ForeverDB's profession endpoint, and are reported as unavailable rather than guessed.
+    """
+    with _connect(db_path) as conn:
+        rows = conn.execute(
+            "SELECT item_id, source_id, name, extra FROM item_sources "
+            "WHERE kind = 'crafted' ORDER BY source_id, item_id"
+        )
+        for row in rows:
+            recipe_name = None
+            if row["extra"]:
+                recipe_name = row["extra"].split(";")[0].strip() or None
+            yield {
+                "spellID": row["source_id"],
+                "itemID": row["item_id"],
+                "profession": row["name"],
+                "recipe": recipe_name,
+            }
+
+
 def proficiency(db_path: Path) -> dict:
     """Class ID -> {name, weapons: [...], armor: {type: from_level}}."""
     out: dict[int, dict] = {}

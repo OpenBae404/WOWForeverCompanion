@@ -179,3 +179,12 @@ L.GENERATED = "Generated"
 L.ROWS = "rows"
 L.RESTRICTIONS = "Restriction gate"
 L.COMPLIANCE_NOTE = "Conventional addon only: documented APIs, no automation, and the scanner refuses to read character state whenever a restriction is active. No Blizzard approval is claimed."
+
+-- Professions
+L.CRAFTABLE_UPGRADES = "Upgrades you could craft"
+L.NO_CRAFTABLE = "No craftable upgrade was found for this role."
+L.RECIPE_KNOWN = "recipe known"
+L.RECIPE_MISSING = "recipe not known"
+L.RECIPE_UNKNOWN = "recipe status unknown"
+L.RECIPE_DETAIL_MISSING = "Reagents, required skill and where the recipe is taught are not in the ingested data yet, so they are not shown rather than guessed."
+L.RECIPE_COVERAGE = "%d recipes ingested; %d carry reagent or skill detail."

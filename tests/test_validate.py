@@ -174,3 +174,34 @@ def test_a_dataset_with_no_faction_split_is_rejected():
                phaseNote="not confirmed", prov=prov(phase="unknown"), faction="Both")]
     errors = validate.validate(forever, classic, srcs, prof, BUILD)
     assert any("faction classifier did nothing" in e for e in errors)
+
+
+def _recipe(**over):
+    rec = {"spellID": 1, "profession": "Leatherworking", "recipe": "Boots", "makes": [100],
+           "reagents": None, "skillRequired": None, "taughtBy": None, "prov": prov()}
+    rec.update(over)
+    return rec
+
+
+def test_a_well_formed_recipe_set_passes():
+    assert validate.validate_recipes({1: _recipe()}, {100: item(100)}) == []
+
+
+def test_an_empty_recipe_set_is_rejected():
+    assert any("no recipes" in e for e in validate.validate_recipes({}, {}))
+
+
+def test_a_recipe_that_makes_nothing_is_rejected():
+    errors = validate.validate_recipes({1: _recipe(makes=[])}, {})
+    assert any("makes nothing" in e for e in errors)
+
+
+def test_a_recipe_naming_a_non_profession_is_rejected():
+    errors = validate.validate_recipes({1: _recipe(profession="Arcane")}, {})
+    assert any("is not a profession" in e for e in errors)
+
+
+def test_a_recipe_with_invented_detail_is_rejected():
+    """No source for reagents has been ingested, so a value there is fabricated."""
+    errors = validate.validate_recipes({1: _recipe(reagents=["Leather x4"])}, {})
+    assert any("no source for it has been ingested" in e for e in errors)

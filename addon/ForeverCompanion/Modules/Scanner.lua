@@ -142,6 +142,10 @@ function S.Scan()
     char.bank = char.bank or {}
     if not char.bank._seenAt then partial.bank = true end
 
+    -- Known recipes are only enumerable while a trade skill window is open. Absent means
+    -- "not scanned", which the advisor reports as unknown rather than as "knows nothing".
+    char.knownRecipes = char.knownRecipes or nil
+
     local professions, profPartial = readProfessions()
     char.professions = professions
     if profPartial then partial.professions = profPartial end

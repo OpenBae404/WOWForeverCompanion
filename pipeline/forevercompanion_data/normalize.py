@@ -193,3 +193,46 @@ def sources(rows, build: str, retrieved: str, npc_factions=None,
         }
         out.setdefault(row["item_id"], []).append(rec)
     return out
+
+
+# Professions the addon can advise on. Anything else is carried but not surfaced.
+PRIMARY_PROFESSIONS = {
+    "Leatherworking", "Blacksmithing", "Tailoring", "Engineering", "Alchemy", "Enchanting",
+}
+SECONDARY_PROFESSIONS = {"Cooking", "First Aid", "Fishing"}
+GATHERING_PROFESSIONS = {"Skinning", "Mining", "Herbalism"}
+KNOWN_PROFESSIONS = PRIMARY_PROFESSIONS | SECONDARY_PROFESSIONS | GATHERING_PROFESSIONS
+
+
+def recipes(rows, build: str, retrieved: str) -> dict:
+    """spell id -> crafting record.
+
+    What this knows: which profession casts the spell and what item it makes.
+    What it does NOT know, and must therefore report as unavailable: reagents, the skill
+    level required, and where the recipe is taught or drops. Those live in ForeverDB's
+    profession endpoint, which needs an API key.
+    """
+    out: dict[int, dict] = {}
+    for row in rows:
+        profession = row["profession"]
+        if profession not in KNOWN_PROFESSIONS:
+            # Class spells such as Conjure Food are recorded as "crafted" by the source.
+            # They are not professions and must not appear in a crafting advisor.
+            continue
+        spell_id = row["spellID"]
+        if spell_id is None:
+            continue
+        record = out.setdefault(spell_id, {
+            "spellID": spell_id,
+            "profession": profession,
+            "recipe": row["recipe"],
+            "makes": [],
+            # Stated as unavailable rather than left absent, so the UI says so out loud.
+            "reagents": None,
+            "skillRequired": None,
+            "taughtBy": None,
+            "prov": _prov(build, retrieved, "HIGH_CONFIDENCE"),
+        })
+        if row["itemID"] not in record["makes"]:
+            record["makes"].append(row["itemID"])
+    return out

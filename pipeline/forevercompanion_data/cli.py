@@ -23,7 +23,8 @@ def _load(offline: bool):
         npc_factions=gblaku.npc_factions(db_path),
         quest_restrictions=gblaku.quest_restrictions(db_path))
     prof = gblaku.proficiency(db_path)
-    return forever, classic, srcs, prof, build, meta
+    recipes = normalize.recipes(gblaku.recipes(db_path), build, retrieved)
+    return forever, classic, srcs, prof, build, meta, recipes
 
 
 def cmd_fetch(args) -> int:
@@ -34,13 +35,14 @@ def cmd_fetch(args) -> int:
 
 
 def cmd_verify(args) -> int:
-    forever, classic, srcs, prof, build, _ = _load(args.offline)
+    forever, classic, srcs, prof, build, _, recipes = _load(args.offline)
     spec = statweights.load()
     profiles = statweights.profiles(spec)
     gaps = statweights.gaps(spec)
     scales = statweights.scales({**forever, **classic})
     errors = validate.validate(forever, classic, srcs, prof, build)
     errors += validate.validate_profiles(profiles, gaps, scales)
+    errors += validate.validate_recipes(recipes, forever)
     print(
         f"build {build}: {len(forever)} Forever items, {len(classic)} Classic-derived, "
         f"{sum(len(v) for v in srcs.values())} source rows over {len(srcs)} items, "
@@ -57,15 +59,20 @@ def cmd_verify(args) -> int:
 
 
 def cmd_build(args) -> int:
-    forever, classic, srcs, prof, build, meta = _load(args.offline)
+    forever, classic, srcs, prof, build, meta, recipes = _load(args.offline)
     validate.assert_valid(forever, classic, srcs, prof, build)
     spec = statweights.load()
     profiles = statweights.profiles(spec)
     gaps = statweights.gaps(spec)
     scales = statweights.scales({**forever, **classic})
     validate.assert_profiles_valid(profiles, gaps, scales)
+    recipe_errors = validate.validate_recipes(recipes, forever)
+    if recipe_errors:
+        raise validate.ValidationError("\n  ".join(["recipe validation failed:"]
+                                                   + recipe_errors))
     manifest = emit_lua.emit(
-        forever, classic, srcs, prof, normalize.PHASES, build, meta, profiles, gaps, scales
+        forever, classic, srcs, prof, normalize.PHASES, build, meta, profiles, gaps, scales,
+        recipes=recipes
     )
     for name, info in manifest["files"].items():
         print(f"  {name:20} {info['rows']:>7} rows  {info['bytes'] / 1024:>8.0f} KiB")
@@ -74,7 +81,7 @@ def cmd_build(args) -> int:
 
 
 def cmd_report(args) -> int:
-    forever, classic, srcs, prof, build, meta = _load(args.offline)
+    forever, classic, srcs, prof, build, meta, recipes = _load(args.offline)
     by_conf: dict[str, int] = {}
     for rec in list(forever.values()) + list(classic.values()):
         c = rec["prov"]["confidence"]
@@ -109,6 +116,10 @@ def cmd_report(args) -> int:
                 gated_sides[rec["faction"]] = gated_sides.get(rec["faction"], 0) + 1
     print(f"source rows by eligibility gate {gates}")
     print(f"faction-gated rows by side {gated_sides}")
+    by_profession: dict[str, int] = {}
+    for rec in recipes.values():
+        by_profession[rec["profession"]] = by_profession.get(rec["profession"], 0) + 1
+    print(f"recipes by profession {dict(sorted(by_profession.items()))}")
     print(f"items with no source in the current phase (not obtainable now) {unobtainable}")
     print(f"source rows with no drop chance (rendered [?]) {chanceless}")
     print(f"items with no known source at all  "

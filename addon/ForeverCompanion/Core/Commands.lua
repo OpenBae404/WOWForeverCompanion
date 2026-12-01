@@ -111,19 +111,43 @@ end
 -- be copied out of the .lua file after /reload. Reads nothing beyond what the addon already
 -- scanned.
 handlers.talents = function(argument)
-    if argument ~= "dump" then
-        say("use /fc talents dump — records your talent trees for diagnosis, changes nothing")
+    local command, label = argument:match("^(%S*)%s*(.-)$")
+    if command == "list" then
+        local stored = ns.TalentDump.Stored()
+        if #stored == 0 then
+            say("no talent layouts collected yet. Use /fc talents dump <label>")
+            return
+        end
+        say(string.format("%d talent layout(s) collected:", #stored))
+        for _, entry in ipairs(stored) do
+            say(string.format("  %s  (label: %s)", entry.key, tostring(entry.label)))
+        end
         return
     end
-    local summary, reason = ns.TalentDump.Run()
+    if command ~= "dump" then
+        say("/fc talents dump [label]  — records the talent tree you are currently using")
+        say("/fc talents list          — shows the layouts already collected")
+        say("it reads only: no talent is changed and nothing is spent")
+        return
+    end
+
+    local summary, reason = ns.TalentDump.Run(label)
     if not summary then
         say("talent dump failed: " .. tostring(reason))
         return
     end
-    say(string.format("talent dump: config %s (type %s), %d tree(s), %d node(s), %d point(s)",
-        tostring(summary.configID), tostring(summary.configType), summary.trees,
-        summary.nodes, summary.spent))
-    say("now type /reload, then send ForeverCompanionDB.talentDump from")
+    say(string.format("dumped '%s': config %s (type %s), %d tree(s), %d node(s), %d point(s)",
+        tostring(summary.label), tostring(summary.configID), tostring(summary.configType),
+        summary.trees, summary.nodes, summary.spent))
+    if summary.replaced then
+        say("this layout matched one already collected, so it was updated in place")
+    end
+    say(string.format("%d layout(s) stored. Nothing was overwritten.", summary.stored))
+    if summary.incomplete > 0 then
+        say(string.format("|cffffc060%d part(s) of the tree could not be read|r — see "
+            .. "ForeverCompanionDB.talentDumps[...].incomplete", summary.incomplete))
+    end
+    say("now type /reload, then send ForeverCompanionDB.talentDumps from")
     say("WTF\\Account\\<ACCOUNT>\\SavedVariables\\ForeverCompanion.lua")
 end
 
